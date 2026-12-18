@@ -133,6 +133,13 @@ func TestServeDocument(t *testing.T) {
 		})
 	}
 
+	t.Run("path with a double slash", func(t *testing.T) {
+		resp, body := request(t, tr.serve("docs"), http.MethodGet, "/"+tr.path("docs/other.md"), "")
+		assert.Equal(t, http.StatusOK, resp.StatusCode)
+		// The path alone would be a protocol-relative URL to another host.
+		assert.Contains(t, body, "fetch(location.origin + location.pathname,")
+	})
+
 	t.Run("through a symlink", func(t *testing.T) {
 		resp, _ := request(t, tr.serve("docs"), http.MethodGet, tr.path("link/other.md"), "")
 		assert.Equal(t, http.StatusOK, resp.StatusCode)
