@@ -4,7 +4,7 @@ Various CLI programs that aid my own workflows.
 
 ## Installation
 
-With [Homebrew](https://brew.sh) (macOS and Linux), one formula installs all four binaries below, plus bash, zsh and fish completions for `toolkit`:
+With [Homebrew](https://brew.sh) (macOS and Linux), one formula installs all five binaries below, plus bash, zsh and fish completions for `toolkit`:
 
 ```bash
 brew install satoseino/tap/cli-toolkit
@@ -40,6 +40,23 @@ Alternatively, install each binary with `go install`, as shown below. This doesn
   go install github.com/satoseino/cli-toolkit/cmd/toolkit-serve-static@latest
   ```
 
+- `toolkit-serve-md` serves the Markdown files inside a set of folders as GitHub style HTML pages. It listens on `127.0.0.1` only
+  and runs in the foreground until terminated. The URL path is the absolute path of the file, e.g.
+  `http://localhost:18090/home/me/docs/spec.md`. Links between `.md` files work, and an open page reloads itself when its file changes.
+
+  ```bash
+  go install github.com/satoseino/cli-toolkit/cmd/toolkit-serve-md@latest
+  ```
+
+  It reads two environment variables at startup, so restart it after changing them:
+
+  - `TOOLKIT_SERVE_MD_ROOTS` (required): `:`-separated absolute paths of the folders to serve. Files outside them are never served.
+  - `TOOLKIT_SERVE_MD_PORT`: the port to listen on, `18090` by default. The `-port` flag takes precedence.
+
+  ```bash
+  TOOLKIT_SERVE_MD_ROOTS="$HOME/docs:$HOME/projects/notes" toolkit-serve-md
+  ```
+
 ## Version
 
-`toolkit --version` (or `-V`) prints the installed version. The other three binaries take `-version`, e.g. `toolkit-assume-role -version`, and print it to stderr.
+`toolkit --version` (or `-V`) prints the installed version. The other four binaries take `-version`, e.g. `toolkit-assume-role -version`, and print it to stderr.

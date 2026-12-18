@@ -4,7 +4,7 @@ Personal Go CLI programs, one `main` package per binary under `cmd/`. See `READM
 
 ## CLI parsing: kong only for `cmd/toolkit`
 
-Only `cmd/toolkit` uses `github.com/alecthomas/kong`. The other binaries (`toolkit-assume-role`, `toolkit-show-md`, `toolkit-serve-static`) are single-purpose and use the standard library `flag` package with a hand-written `helpMsg` assigned to `flag.Usage`. Keep it that way: don't bring kong into them, and don't add another CLI framework.
+Only `cmd/toolkit` uses `github.com/alecthomas/kong`. The other binaries (`toolkit-assume-role`, `toolkit-show-md`, `toolkit-serve-static`, `toolkit-serve-md`) are single-purpose and use the standard library `flag` package with a hand-written `helpMsg` assigned to `flag.Usage`. Keep it that way: don't bring kong into them, and don't add another CLI framework.
 
 ### `toolkit` subcommands (kong)
 
@@ -44,7 +44,7 @@ To pin a new tool in a scaffold, add four things:
 
 ## Package layout and naming
 
-- No Go package folders that exist purely for organization. Every top-level package (`cipher`, `creds`, `jsonstream`, `key`, `scaffold`, `terminal`, `tui`, `version`) owns real behavior. This doesn't constrain non-Go asset directories such as the scaffold template trees or `scripts/`.
+- No Go package folders that exist purely for organization. Every top-level package (`cipher`, `creds`, `jsonstream`, `key`, `markdown`, `scaffold`, `terminal`, `tui`, `version`) owns real behavior. This doesn't constrain non-Go asset directories such as the scaffold template trees or `scripts/`.
 - Exported names read naturally with their package qualifier and don't stutter (`creds.Processor`, `key.KeyringProvider`, not `creds.CredsProcessor`). Read a new name back as `pkg.TypeName` before committing to it.
 
 ## Composition and interfaces
@@ -58,7 +58,7 @@ To pin a new tool in a scaffold, add four things:
 - Start every command with end-to-end test cases before smaller unit tests. Drive the real lifecycle methods against a real `httptest.Server` and a real temp filesystem, with hand-written stubs (not generated mocks) for the few things that must be faked. `scaffold/project_test.go` (`TestProjects`) is the reference. `creds/command_test.go` shows the hand-written stubs (`MockTerminal`, `AesKeyProvider`, `HomeDirMocker`). `testify`'s `assert`/`require` are the assertion libraries.
 - Prefer `testdata/` fixture files over inline literals for inputs and expected outputs (e.g. `scaffold/testdata/*.resp.json`).
 - Once an end-to-end baseline exists, add targeted cases for each later change rather than re-deriving the whole flow.
-- For functional code with few side effects (input in, output out), use comprehensive table-driven and/or testdata-driven coverage. `jsonstream/angler_test.go` and `cmd/toolkit-show-md/main_test.go` are the references.
+- For functional code with few side effects (input in, output out), use comprehensive table-driven and/or testdata-driven coverage. `jsonstream/angler_test.go` and `markdown/frontmatter_test.go` are the references.
 - Cover happy paths thoroughly, but don't chase a coverage percentage. Don't add production abstractions (interfaces, func-typed fields) solely so a test can force a rarely hit error branch. Test-only stubs of seams that already exist for other reasons (e.g. an `io.Writer` destination) are fine when the behavior they pin down is worth keeping, such as an error-message format.
 
 ## Local dev tooling (required)
@@ -80,7 +80,7 @@ All new or changed exported identifiers require godoc-style comments.
 
 ## Release and distribution (GoReleaser / Homebrew)
 
-A `v*` tag runs `.github/workflows/release.yaml`, which runs GoReleaser with `.goreleaser.yaml`. One archive per platform holds `toolkit`, `toolkit-assume-role`, `toolkit-show-md` and `toolkit-serve-static`, so one `cli-toolkit` formula in `satoseino/homebrew-tap` installs all four, plus `toolkit`'s completions and `THIRD_PARTY_LICENSES`. `toolkit-tui` is not shipped. Every binary reports the `version` package's `-X`-stamped version (`toolkit --version`, `-version` for the others).
+A `v*` tag runs `.github/workflows/release.yaml`, which runs GoReleaser with `.goreleaser.yaml`. One archive per platform holds `toolkit`, `toolkit-assume-role`, `toolkit-show-md`, `toolkit-serve-static` and `toolkit-serve-md`, so one `cli-toolkit` formula in `satoseino/homebrew-tap` installs all five, plus `toolkit`'s completions and `THIRD_PARTY_LICENSES`. `toolkit-tui` is not shipped. Every binary reports the `version` package's `-X`-stamped version (`toolkit --version`, `-version` for the others).
 
 The tap token is the `HOMEBREW_TAP_TOKEN` repository secret, a fine-grained PAT limited to Contents read/write on `satoseino/homebrew-tap`. When it expires, releases still publish, but the tap update fails.
 
