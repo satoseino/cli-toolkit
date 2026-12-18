@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <style>
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+        margin: 0 auto;
+        max-width: 980px;
+        padding: 45px;
+      }
+      pre {
+        white-space: pre-wrap;
+      }
+    </style>
+    <title>{{.Title}}</title>
+  </head>
+  <body>
+    <h1>{{.Title}}</h1>
+    <p><code>{{.Path}}</code></p>
+    <pre>{{.Reason}}</pre>
+    {{with .Script}}<script>{{.}}</script>{{end}}
+  </body>
+</html>
