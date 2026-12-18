@@ -1,0 +1,28 @@
+(() => {
+  const etag = {{printf "%q" .}};
+  let pending = false;
+
+  const check = async () => {
+    if (pending || document.hidden) return;
+    pending = true;
+    try {
+      // With the origin, because a path that starts with "//" alone would be
+      // taken as a URL on another host.
+      const response = await fetch(location.origin + location.pathname, {
+        method: "HEAD",
+        cache: "no-store",
+        // A request stuck on a dropped connection must not stop the polling.
+        signal: AbortSignal.timeout(5000),
+      });
+      const latest = response.headers.get("ETag");
+      if (response.ok && latest && latest !== etag) location.reload();
+    } catch {
+      // The server or the connection to it is down. Keep polling.
+    } finally {
+      pending = false;
+    }
+  };
+
+  setInterval(check, 1000);
+  document.addEventListener("visibilitychange", check);
+})();

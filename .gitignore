@@ -9,3 +9,4 @@ dist/**/*
 /toolkit
 /toolkit-*
 /THIRD_PARTY_LICENSES
+/.working-docs
