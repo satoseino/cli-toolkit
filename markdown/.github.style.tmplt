@@ -1008,5 +1008,5 @@
     </style>
     <title>Preview</title>
   </head>
-  <body class="markdown-body">{{.}}</body>
+  <body class="markdown-body">{{.Body}}{{with .Script}}<script>{{.}}</script>{{end}}</body>
 </html>

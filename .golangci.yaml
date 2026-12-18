@@ -122,6 +122,36 @@ linters:
           - gosec
         # SessionToken is required by AWS's credential_process JSON output format
         text: "G117: Marshaled struct field"
+      - path: '^cmd/toolkit-serve-md/handler\.go$'
+        linters:
+          - gosec
+        # resolveFile only returns .md files inside the configured roots
+        text: "G304: Potential file inclusion via variable|G703: Path traversal via taint analysis"
+      - path: '^cmd/toolkit-serve-md/handler\.go$'
+        linters:
+          - gosec
+        # the script is an embedded file, filled with a hexadecimal ETag
+        text: "G203: The used method does not auto-escape HTML"
+      - path: '^cmd/toolkit-serve-md/handler\.go$'
+        linters:
+          - gosec
+        # the page is rendered by the markdown package, which omits raw HTML
+        text: "G705: XSS via taint analysis"
+      - path: '^cmd/toolkit-serve-md/main\.go$'
+        linters:
+          - gosec
+        # the user who starts the server chooses the folders to serve
+        text: "G703: Path traversal via taint analysis"
+      - path: '^cmd/toolkit-serve-md/main_test\.go$'
+        linters:
+          - gosec
+        # the test binary runs itself as toolkit-serve-md
+        text: "G204: Subprocess launched with|G702: Command injection via taint analysis"
+      - path: '^(cmd/toolkit-serve-md/handler|markdown/markdown)_test\.go$'
+        linters:
+          - gosec
+        # unit test only, reads testdata fixtures
+        text: "G304: Potential file inclusion via variable"
     paths:
       - adhoc/
 
