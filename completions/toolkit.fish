@@ -25,14 +25,14 @@ complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l tsx
 complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l typescript-version -r -d 'Version of typescript.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l aws-cdk-assert-version -r -d 'Version of aws-cdk-assert, a test dependency.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l yaml-version -r -d 'Version of yaml, a test dependency.'
-complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l gelato-version -r -d 'Version of gelato, a pre-commit hook.'
+complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l gelato-version -r -d 'Version of gelato, a pre-commit hook. Must be 0.2.1 or later.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l nodejs-version -r -d 'Only accept major and minor version, i.e. the X.Y format.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l timeout-seconds -r -d 'Timeout scaffolding after this many seconds.'
 
 # start-python-project subcommand: scaffold flags and help.
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -s h -l help -d 'Show context-sensitive help.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l description -r -d 'Short description of the project'
-complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l gelato-version -r -d 'Version of gelato, a pre-commit hook.'
+complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l gelato-version -r -d 'Version of gelato, a pre-commit hook. Must be 0.2.1 or later.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l shell-cmd-on-change-version -r -d 'Version of shell-cmd-on-change, a post-merge hook.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l ruff-version -r -d 'Version of ruff, a linting dependency.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l mypy-version -r -d 'Version of mypy, a linting dependency.'
@@ -46,7 +46,7 @@ complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l tim
 complete -c toolkit -n '__fish_seen_subcommand_from start-go-project' -s h -l help -d 'Show context-sensitive help.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-go-project' -l go-version -r -d 'Will appear in go.mod and GitHub Actions workflow.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-go-project' -l golangci-lint-version -r -d 'Version of golangci-lint, a pre-commit hook.'
-complete -c toolkit -n '__fish_seen_subcommand_from start-go-project' -l gelato-version -r -d 'Version of gelato, a pre-commit hook.'
+complete -c toolkit -n '__fish_seen_subcommand_from start-go-project' -l gelato-version -r -d 'Version of gelato, a pre-commit hook. Must be 0.2.1 or later.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-go-project' -l timeout-seconds -r -d 'Timeout scaffolding after this many seconds.'
 
 # vim: set ft=fish :
