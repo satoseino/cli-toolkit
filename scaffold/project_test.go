@@ -175,7 +175,7 @@ func TestProjects(t *testing.T) {
 			assert.True(t, strings.HasPrefix(hook.Id, "golangci-lint-"))
 		}
 
-		files := []string{".golangci.yaml", "Makefile", "tartufo.toml"}
+		files := []string{".golangci.yaml", "Makefile", "gelato.toml"}
 		for _, name := range files {
 			contents, err = os.ReadFile(filepath.Clean(filepath.Join(tempDir, name)))
 			require.NoError(t, err)
@@ -303,7 +303,7 @@ func TestProjects(t *testing.T) {
 		constantFiles := []string{
 			".gitignore",
 			"mypy.ini",
-			"tartufo.toml",
+			"gelato.toml",
 		}
 		for _, name := range constantFiles {
 			contents, err = os.ReadFile(filepath.Clean(filepath.Join(tempDir, name)))
@@ -382,7 +382,7 @@ func TestProjects(t *testing.T) {
 			".prettierrc.json",
 			"cdk.json",
 			"eslint.config.js",
-			"tartufo.toml",
+			"gelato.toml",
 			"tsconfig.json",
 			"vitest.config.ts",
 			filepath.Join("src", "main.ts"),
