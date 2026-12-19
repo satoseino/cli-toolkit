@@ -137,16 +137,21 @@ linters:
           - gosec
         # the user who starts the server chooses the folders to serve
         text: "G703: Path traversal via taint analysis"
-      - path: '^cmd/toolkit-serve-md/main_test\.go$'
+      - path: '^(cmd/toolkit-(assume-role|serve-md)/main|terminal/open_windows)_test\.go$'
         linters:
           - gosec
-        # the test binary runs itself as toolkit-serve-md
+        # the test binary runs itself
         text: "G204: Subprocess launched with|G702: Command injection via taint analysis"
       - path: '^(cmd/toolkit-serve-md/handler|markdown/markdown)_test\.go$'
         linters:
           - gosec
         # unit test only, reads testdata fixtures
         text: "G304: Potential file inclusion via variable"
+      - path: '^terminal/open_windows_test\.go$'
+        linters:
+          - gosec
+        # unit test only, passes pointers to a Win32 function
+        text: "G103: Use of unsafe calls should be audited"
     paths:
       - adhoc/
 

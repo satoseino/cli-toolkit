@@ -30,7 +30,6 @@ type (
 
 	HomeDirMocker struct {
 		TempDir string
-		home    string
 	}
 
 	AesKeyProvider struct {
@@ -69,33 +68,17 @@ func (fd *MockTerminal) Write(p []byte) (n int, err error) {
 func (m *HomeDirMocker) SetUp(t *testing.T) {
 	t.Helper()
 
-	var err error
+	m.TempDir = t.TempDir()
 
-	m.TempDir, err = os.MkdirTemp("", "cli-toolkit")
-	require.NoError(t, err, "should be able to set up a temp directory for holding cache files during tests")
-
-	m.home, err = os.UserHomeDir()
-	require.NoError(t, err, "should be able to get user home directory")
-
-	err = os.Setenv("HOME", m.TempDir)
-	require.NoError(t, err, "should be able to set the HOME environment variable during tests")
-}
-
-func (m *HomeDirMocker) TearDown(t *testing.T) {
-	t.Helper()
-
-	err := os.Setenv("HOME", m.home)
-	require.NoError(t, err, "should be able to reset HOME to its original value after tests")
-
-	err = os.RemoveAll(m.TempDir)
-	require.NoError(t, err, "should be able to remove temp directory after tests")
+	// os.UserHomeDir reads USERPROFILE on Windows and HOME elsewhere.
+	t.Setenv("HOME", m.TempDir)
+	t.Setenv("USERPROFILE", m.TempDir)
 }
 
 func TestAssumeRoleCmdRun(t *testing.T) {
 	hdm := HomeDirMocker{}
 
 	hdm.SetUp(t)
-	defer hdm.TearDown(t)
 
 	kp, err1 := NewAesKeyProvider()
 	require.NoError(t, err1, "should be able to create AesKeyProvider during tests")
