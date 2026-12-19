@@ -9,9 +9,8 @@ before:
     - go mod tidy
     - ./scripts/third-party-licenses.sh
 
-# Windows gets toolkit-assume-role only: the other binaries aren't tested there,
-# and toolkit-serve-md's URL paths assume Unix file paths. The other builds
-# reuse the first build's common keys.
+# No Windows build: releases are packaged for Homebrew only, which is
+# macOS/Linux only. The other builds reuse the first build's common keys.
 builds:
   - id: toolkit
     binary: toolkit
@@ -33,14 +32,6 @@ builds:
     goos: *goos
     goarch: *goarch
     ldflags: *ldflags
-  - id: toolkit-assume-role-windows
-    binary: toolkit-assume-role
-    main: ./cmd/toolkit-assume-role
-    env: *env
-    goos:
-      - windows
-    goarch: *goarch
-    ldflags: *ldflags
   - id: toolkit-show-md
     binary: toolkit-show-md
     main: ./cmd/toolkit-show-md
@@ -56,33 +47,16 @@ builds:
     goarch: *goarch
     ldflags: *ldflags
 
-# One archive per macOS/Linux platform with all four binaries, so a single
-# formula installs them all; the brew pipe rejects more than one archive per
-# OS/arch.
+# One archive per platform with all four binaries, so a single formula
+# installs them all; the brew pipe rejects more than one archive per OS/arch.
 archives:
-  - id: unix
-    ids:
-      - toolkit
-      - toolkit-assume-role
-      - toolkit-show-md
-      - toolkit-serve-md
-    formats: [tar.gz]
+  - formats: [tar.gz]
     files:
       - LICENSE
       - README.md
       - THIRD_PARTY_LICENSES
       # Keeps its path inside the archive, which extra_install relies on.
       - completions/*
-  - id: windows
-    ids:
-      - toolkit-assume-role-windows
-    # Named after its only binary, not the project.
-    name_template: "toolkit-assume-role_{{ .Version }}_{{ .Os }}_{{ .Arch }}"
-    formats: [zip]
-    files:
-      - LICENSE
-      - README.md
-      - THIRD_PARTY_LICENSES
 
 checksum:
   name_template: checksums.txt
@@ -92,8 +66,6 @@ checksum:
 # deprecated, so every release logs a warning; that is expected.
 brews:
   - name: cli-toolkit
-    ids:
-      - unix
     repository:
       owner: satoseino
       name: homebrew-tap

@@ -14,21 +14,12 @@ section() {
 }
 
 # The dependency set differs per OS (go-keyring links shellescape on darwin and
-# godbus on linux, wincred on windows), and every archive ships this one file,
-# so list the union over the shipped GOOS values (.goreleaser.yaml builds), not
-# the host's. Windows ships only toolkit-assume-role.
-list_modules() {
-	local goos=$1
-	shift
-	GOOS=$goos go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' "$@"
-}
-
-modules=$({
-	for goos in darwin linux; do
-		list_modules "$goos" ./cmd/toolkit ./cmd/toolkit-assume-role ./cmd/toolkit-show-md ./cmd/toolkit-serve-md
-	done
-	list_modules windows ./cmd/toolkit-assume-role
-} | sort -u)
+# godbus on linux), and every archive ships this one file, so list the union
+# over the shipped GOOS values (.goreleaser.yaml builds), not the host's.
+modules=$(for goos in darwin linux; do
+	GOOS=$goos go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' \
+		./cmd/toolkit ./cmd/toolkit-assume-role ./cmd/toolkit-show-md ./cmd/toolkit-serve-md
+done | sort -u)
 
 while read -r path dir; do
 	[[ -n $path ]] || continue

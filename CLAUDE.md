@@ -76,7 +76,7 @@ All new or changed exported identifiers require godoc-style comments.
 
 ## Release and distribution (GoReleaser / Homebrew)
 
-A `v*` tag runs `.github/workflows/release.yaml`, which runs GoReleaser with `.goreleaser.yaml`. One archive per macOS/Linux platform holds `toolkit`, `toolkit-assume-role`, `toolkit-show-md` and `toolkit-serve-md`, so one `cli-toolkit` formula in `satoseino/homebrew-tap` installs all four, plus `toolkit`'s completions and `THIRD_PARTY_LICENSES`. Windows gets a separate zip with `toolkit-assume-role` only, outside the formula. The other binaries aren't supported there, and the `test-windows` CI job covers only the packages `toolkit-assume-role` uses. Every binary reports the `version` package's `-X`-stamped version (`toolkit --version`, `-version` for the others).
+A `v*` tag runs `.github/workflows/release.yaml`, which runs GoReleaser with `.goreleaser.yaml`. One archive per platform holds `toolkit`, `toolkit-assume-role`, `toolkit-show-md` and `toolkit-serve-md`, so one `cli-toolkit` formula in `satoseino/homebrew-tap` installs all four, plus `toolkit`'s completions and `THIRD_PARTY_LICENSES`. There is no Windows release: `toolkit-assume-role` is the only binary supported there, installed with `go install`, and the `test-windows` CI job covers only the packages it uses. Every binary reports the `version` package's `-X`-stamped version (`toolkit --version`, `-version` for the others).
 
 `scripts/` holds release tooling that GoReleaser runs (`third-party-licenses.sh`), not Go code.
 

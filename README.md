@@ -27,9 +27,7 @@ Alternatively, install each binary with `go install`, as shown below. This doesn
   go install github.com/satoseino/cli-toolkit/cmd/toolkit-assume-role@latest
   ```
 
-  This is the only binary released for Windows: download the `toolkit-assume-role_*_windows_*.zip` archive from the
-  [releases page](https://github.com/satoseino/cli-toolkit/releases), or use `go install`. The binary isn't signed, so Windows may warn about the download.
-  Use Windows Terminal. Git Bash's default window (mintty) gives Windows programs a console only with pseudo-console support
+  This is the only binary that supports Windows, where `go install` is the only way to install it. Use Windows Terminal. Git Bash's default window (mintty) gives Windows programs a console only with pseudo-console support
   enabled (`MSYS=enable_pcon`) or through `winpty`. Inside WSL, use the Linux binary.
 
 - `toolkit-show-md` takes a Markdown file, converts it to a GitHub style HTML and displays the HTML in user's default browser.

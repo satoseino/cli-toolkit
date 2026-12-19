@@ -52,7 +52,7 @@ jobs:
       - name: Lint
         run: make lint
 
-  # toolkit-assume-role is the only binary shipped for Windows, so this covers
+  # toolkit-assume-role is the only binary that supports Windows, so this covers
   # just that binary and the packages it uses.
   test-windows:
     runs-on: windows-latest
