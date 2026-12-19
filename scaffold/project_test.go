@@ -1,7 +1,6 @@
 package scaffold
 
 import (
-	"bufio"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -59,7 +58,6 @@ type (
 		DepGroups struct {
 			Linting []string `toml:"linting"`
 			Test    []string `toml:"test"`
-			Docs    []string `toml:"docs"`
 		} `toml:"dependency-groups"`
 	}
 
@@ -230,7 +228,6 @@ func TestProjects(t *testing.T) {
 			PytestVersion:           SemVer{},
 			PytestMockVersion:       SemVer{},
 			PytestCovVersion:        SemVer{},
-			SphinxVersion:           SemVer{},
 			PythonVersion:           pythonVersion,
 			TimeoutSeconds:          5,
 		}
@@ -300,7 +297,6 @@ func TestProjects(t *testing.T) {
 		assert.Equal(t, expected, strings.TrimPrefix(pyProjectToml.DepGroups.Test[0], "pytest~="))
 		assert.Equal(t, expected, strings.TrimPrefix(pyProjectToml.DepGroups.Test[1], "pytest-mock~="))
 		assert.Equal(t, expected, strings.TrimPrefix(pyProjectToml.DepGroups.Test[2], "pytest-cov~="))
-		assert.Equal(t, expected, strings.TrimPrefix(pyProjectToml.DepGroups.Docs[0], "sphinx~="))
 
 		var contents1 []byte
 
@@ -308,10 +304,6 @@ func TestProjects(t *testing.T) {
 			".gitignore",
 			"mypy.ini",
 			"tartufo.toml",
-			filepath.Join("docs", "_static", "custom.css"),
-			filepath.Join("docs", ".air.toml"),
-			filepath.Join("docs", "Makefile"),
-			filepath.Join("docs", "README.md"),
 		}
 		for _, name := range constantFiles {
 			contents, err = os.ReadFile(filepath.Clean(filepath.Join(tempDir, name)))
@@ -322,34 +314,6 @@ func TestProjects(t *testing.T) {
 
 			assert.Equal(t, contents1, contents)
 		}
-
-		fd, err := os.Open(filepath.Clean(filepath.Join(tempDir, "docs", "index.rst")))
-		require.NoError(t, err)
-
-		defer func(fd *os.File) { _ = fd.Close() }(fd)
-
-		scanner := bufio.NewScanner(fd)
-		scanner.Scan()
-		assert.Equal(t, cmd.ProjectName, scanner.Text())
-
-		fd, err = os.Open(filepath.Clean(filepath.Join(tempDir, "docs", "conf.py")))
-		require.NoError(t, err)
-
-		defer func(fd *os.File) { _ = fd.Close() }(fd)
-
-		scanner = bufio.NewScanner(fd)
-
-		for range 13 {
-			scanner.Scan()
-		}
-
-		assert.Equal(t, fmt.Sprintf("project = %q", cmd.ProjectName), scanner.Text())
-
-		for range 62 {
-			scanner.Scan()
-		}
-
-		assert.Equal(t, fmt.Sprintf(`    result = f"https://github.com/satoseino/%s/blob/main/{filename}.py{anchor}"`, cmd.ProjectName), scanner.Text())
 	})
 
 	t.Run("TsCdkProject", func(t *testing.T) {

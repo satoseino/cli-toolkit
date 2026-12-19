@@ -1,8 +1,6 @@
 .DS_Store
 **/*.whl
 **/*.tar.gz
-/docs/node_modules
-/docs/_build
 src/*.egg-info
 /adhoc*.py
 __pycache__

@@ -39,7 +39,6 @@ complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l myp
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l pytest-version -r -d 'Version of pytest, a test dependency.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l pytest-mock-version -r -d 'Version of pytest-mock, a test dependency.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l pytest-cov-version -r -d 'Version of pytest-cov, a test dependency.'
-complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l sphinx-version -r -d 'Version of sphinx, a doc dependency.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l python-version -r -d 'Python 3 interpreter version. Only accept major and minor version, i.e. the 3.Y format.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l timeout-seconds -r -d 'Timeout scaffolding after this many seconds.'
 

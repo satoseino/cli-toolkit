@@ -43,7 +43,6 @@ type (
 		PytestVersion           SemVer          `name:"pytest-version" default:"LATEST" help:"Version of pytest, a test dependency."`
 		PytestMockVersion       SemVer          `name:"pytest-mock-version" default:"LATEST" help:"Version of pytest-mock, a test dependency."`
 		PytestCovVersion        SemVer          `name:"pytest-cov-version" default:"LATEST" help:"Version of pytest-cov, a test dependency."`
-		SphinxVersion           SemVer          `name:"sphinx-version" default:"LATEST" help:"Version of sphinx, a doc dependency."`
 		PythonVersion           PythonVersion   `name:"python-version" required:"" help:"Python 3 interpreter version. Only accept major and minor version, i.e. the 3.Y format."`
 		VersionSetters          []VersionSetter `kong:"-"`
 		TimeoutSeconds          int             `name:"timeout-seconds" default:"1" help:"Timeout scaffolding after this many seconds."`
@@ -524,7 +523,6 @@ func (c *PythonProjectCmd) BeforeReset() error {
 		{Registry: PyPI, Name: "pytest", Indirect: &c.PytestVersion},
 		{Registry: PyPI, Name: "pytest-mock", Indirect: &c.PytestMockVersion},
 		{Registry: PyPI, Name: "pytest-cov", Indirect: &c.PytestCovVersion},
-		{Registry: PyPI, Name: "Sphinx", Indirect: &c.SphinxVersion},
 		{Registry: GitHub, Scope: "satoseino", Name: "gelato", Indirect: &c.GelatoVersion},
 		{Registry: GitHub, Scope: "satoseino", Name: "shell-cmd-on-change", Indirect: &c.ShellCmdOnChangeVersion},
 	}

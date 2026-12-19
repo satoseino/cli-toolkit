@@ -34,7 +34,6 @@ _toolkit_start_python_project() {
         '--pytest-version[Version of pytest, a test dependency.]:value: ' \
         '--pytest-mock-version[Version of pytest-mock, a test dependency.]:value: ' \
         '--pytest-cov-version[Version of pytest-cov, a test dependency.]:value: ' \
-        '--sphinx-version[Version of sphinx, a doc dependency.]:value: ' \
         '--python-version[Python 3 interpreter version. Only accept major and minor version, i.e. the 3.Y format.]:value: ' \
         '--timeout-seconds[Timeout scaffolding after this many seconds.]:value: ' \
         '1:project name: '

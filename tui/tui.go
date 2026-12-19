@@ -288,7 +288,7 @@ func (dg *depsGroup) Update(msg tea.Msg) tea.Cmd {
 }
 
 func InitialPythonModel(cmd *scaffold.PythonProjectCmd) pythonDeps {
-	groups := make([]depsGroup, 4)
+	groups := make([]depsGroup, 2)
 
 	groups[0] = depsGroup{
 		name:        "linting",
@@ -296,7 +296,6 @@ func InitialPythonModel(cmd *scaffold.PythonProjectCmd) pythonDeps {
 	}
 
 	groups[1] = depsGroup{name: "test"}
-	groups[2] = depsGroup{name: "docs"}
 
 	var ti textinput.Model
 
@@ -328,7 +327,6 @@ func InitialPythonModel(cmd *scaffold.PythonProjectCmd) pythonDeps {
 	grouping := [][]int{
 		{0, 1},
 		{2, 3, 4},
-		{5},
 	}
 
 	for i, items := range grouping {
