@@ -4,7 +4,7 @@ Personal Go CLI programs, one `main` package per binary under `cmd/`. See `READM
 
 ## CLI parsing: kong only for `cmd/toolkit`
 
-Only `cmd/toolkit` uses `github.com/alecthomas/kong`. The other binaries (`toolkit-assume-role`, `toolkit-show-md`, `toolkit-serve-static`, `toolkit-serve-md`) are single-purpose and use the standard library `flag` package with a hand-written `helpMsg` assigned to `flag.Usage`. Keep it that way: don't bring kong into them, and don't add another CLI framework.
+Only `cmd/toolkit` uses `github.com/alecthomas/kong`. The other binaries (`toolkit-assume-role`, `toolkit-show-md`, `toolkit-serve-md`) are single-purpose and use the standard library `flag` package with a hand-written `helpMsg` assigned to `flag.Usage`. Keep it that way: don't bring kong into them, and don't add another CLI framework.
 
 ### `toolkit` subcommands (kong)
 
@@ -80,7 +80,7 @@ All new or changed exported identifiers require godoc-style comments.
 
 ## Release and distribution (GoReleaser / Homebrew)
 
-A `v*` tag runs `.github/workflows/release.yaml`, which runs GoReleaser with `.goreleaser.yaml`. One archive per platform holds `toolkit`, `toolkit-assume-role`, `toolkit-show-md`, `toolkit-serve-static` and `toolkit-serve-md`, so one `cli-toolkit` formula in `satoseino/homebrew-tap` installs all five, plus `toolkit`'s completions and `THIRD_PARTY_LICENSES`. `toolkit-tui` is not shipped. Every binary reports the `version` package's `-X`-stamped version (`toolkit --version`, `-version` for the others).
+A `v*` tag runs `.github/workflows/release.yaml`, which runs GoReleaser with `.goreleaser.yaml`. One archive per platform holds `toolkit`, `toolkit-assume-role`, `toolkit-show-md` and `toolkit-serve-md`, so one `cli-toolkit` formula in `satoseino/homebrew-tap` installs all four, plus `toolkit`'s completions and `THIRD_PARTY_LICENSES`. `toolkit-tui` is not shipped. Every binary reports the `version` package's `-X`-stamped version (`toolkit --version`, `-version` for the others).
 
 The tap token is the `HOMEBREW_TAP_TOKEN` repository secret, a fine-grained PAT limited to Contents read/write on `satoseino/homebrew-tap`. When it expires, releases still publish, but the tap update fails.
 

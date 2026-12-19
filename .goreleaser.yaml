@@ -39,13 +39,6 @@ builds:
     goos: *goos
     goarch: *goarch
     ldflags: *ldflags
-  - id: toolkit-serve-static
-    binary: toolkit-serve-static
-    main: ./cmd/toolkit-serve-static
-    env: *env
-    goos: *goos
-    goarch: *goarch
-    ldflags: *ldflags
   - id: toolkit-serve-md
     binary: toolkit-serve-md
     main: ./cmd/toolkit-serve-md
@@ -54,7 +47,7 @@ builds:
     goarch: *goarch
     ldflags: *ldflags
 
-# One archive per platform with all five binaries, so a single formula
+# One archive per platform with all four binaries, so a single formula
 # installs them all; the brew pipe rejects more than one archive per OS/arch.
 archives:
   - formats: [tar.gz]
@@ -79,7 +72,7 @@ brews:
       token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
     directory: Formula
     homepage: https://github.com/satoseino/cli-toolkit
-    description: "Personal CLIs: project scaffolding, AWS credential_process, Markdown preview, Markdown server, static file server."
+    description: "Personal CLIs: project scaffolding, AWS credential_process, Markdown preview, Markdown server."
     license: "Unlicense"
     # Pre-release tags (v1.0.0-rc.1) don't update the tap.
     skip_upload: auto
@@ -96,5 +89,4 @@ brews:
       assert_match version.to_s, shell_output("#{bin}/toolkit --version")
       assert_match version.to_s, shell_output("#{bin}/toolkit-assume-role -version 2>&1")
       assert_match version.to_s, shell_output("#{bin}/toolkit-show-md -version 2>&1")
-      assert_match version.to_s, shell_output("#{bin}/toolkit-serve-static -version 2>&1")
       assert_match version.to_s, shell_output("#{bin}/toolkit-serve-md -version 2>&1")
