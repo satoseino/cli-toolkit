@@ -33,10 +33,6 @@ To pin a new tool in a scaffold, add four things:
 - A new file in a tree is picked up automatically, with no registration needed.
 - `scaffold/.go/` is a lighter copy of this repo's own `.golangci.yaml`, `Makefile` and `.pre-commit-config.yaml`. When you change shared lint or tooling policy here, check whether the template should get the same change. Repo-specific exclusion rules stay out of it.
 
-## `tui` and `cmd/toolkit-tui`: intentional pre-MVP
-
-`tui` and `cmd/toolkit-tui` are a deliberately half-baked bubbletea TUI for the Python scaffold. Don't polish, refactor, extend or add tests for them unless asked. Do keep them compiling: `tui` embeds `scaffold.VersionSetter` and `cmd/toolkit-tui` calls `PythonProjectCmd.BeforeReset()` by hand, so changes to the scaffold's exported API must carry through there. `scripts/` holds release tooling that GoReleaser runs (`third-party-licenses.sh`), not Go code.
-
 ## Credentials (`toolkit-assume-role`)
 
 - `toolkit-assume-role` is an AWS CLI `credential_process`. **Stdout carries only the credential JSON.** All prompts (MFA code) and logs go through `terminal.TTY` on `/dev/tty`, which is why it only works on macOS/Linux. Never print anything else to stdout there.
@@ -44,7 +40,7 @@ To pin a new tool in a scaffold, add four things:
 
 ## Package layout and naming
 
-- No Go package folders that exist purely for organization. Every top-level package (`cipher`, `creds`, `jsonstream`, `key`, `markdown`, `scaffold`, `terminal`, `tui`, `version`) owns real behavior. This doesn't constrain non-Go asset directories such as the scaffold template trees or `scripts/`.
+- No Go package folders that exist purely for organization. Every top-level package (`cipher`, `creds`, `jsonstream`, `key`, `markdown`, `scaffold`, `terminal`, `version`) owns real behavior. This doesn't constrain non-Go asset directories such as the scaffold template trees or `scripts/`.
 - Exported names read naturally with their package qualifier and don't stutter (`creds.Processor`, `key.KeyringProvider`, not `creds.CredsProcessor`). Read a new name back as `pkg.TypeName` before committing to it.
 
 ## Composition and interfaces
@@ -80,7 +76,9 @@ All new or changed exported identifiers require godoc-style comments.
 
 ## Release and distribution (GoReleaser / Homebrew)
 
-A `v*` tag runs `.github/workflows/release.yaml`, which runs GoReleaser with `.goreleaser.yaml`. One archive per platform holds `toolkit`, `toolkit-assume-role`, `toolkit-show-md` and `toolkit-serve-md`, so one `cli-toolkit` formula in `satoseino/homebrew-tap` installs all four, plus `toolkit`'s completions and `THIRD_PARTY_LICENSES`. `toolkit-tui` is not shipped. Every binary reports the `version` package's `-X`-stamped version (`toolkit --version`, `-version` for the others).
+A `v*` tag runs `.github/workflows/release.yaml`, which runs GoReleaser with `.goreleaser.yaml`. One archive per platform holds `toolkit`, `toolkit-assume-role`, `toolkit-show-md` and `toolkit-serve-md`, so one `cli-toolkit` formula in `satoseino/homebrew-tap` installs all four, plus `toolkit`'s completions and `THIRD_PARTY_LICENSES`. Every binary reports the `version` package's `-X`-stamped version (`toolkit --version`, `-version` for the others).
+
+`scripts/` holds release tooling that GoReleaser runs (`third-party-licenses.sh`), not Go code.
 
 The tap token is the `HOMEBREW_TAP_TOKEN` repository secret, a fine-grained PAT limited to Contents read/write on `satoseino/homebrew-tap`. When it expires, releases still publish, but the tap update fails.
 
