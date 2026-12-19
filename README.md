@@ -21,11 +21,16 @@ Alternatively, install each binary with `go install`, as shown below. This doesn
   ```
 
 - `toolkit-assume-role` performs the AWS CLI credential process.
-  It only works on macOS and Linux because it needs to read and write `/dev/tty`.
+  It prompts for the MFA code on the terminal itself (`/dev/tty`, or the console on Windows), so it needs an interactive terminal.
 
   ```bash
   go install github.com/satoseino/cli-toolkit/cmd/toolkit-assume-role@latest
   ```
+
+  This is the only binary released for Windows: download the `toolkit-assume-role_*_windows_*.zip` archive from the
+  [releases page](https://github.com/satoseino/cli-toolkit/releases), or use `go install`. The binary isn't signed, so Windows may warn about the download.
+  Use Windows Terminal. Git Bash's default window (mintty) gives Windows programs a console only with pseudo-console support
+  enabled (`MSYS=enable_pcon`) or through `winpty`. Inside WSL, use the Linux binary.
 
 - `toolkit-show-md` takes a Markdown file, converts it to a GitHub style HTML and displays the HTML in user's default browser.
 
