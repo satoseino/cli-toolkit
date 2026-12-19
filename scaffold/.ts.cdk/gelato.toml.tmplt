@@ -1,11 +1,11 @@
-[tool.tartufo]
+[tool.gelato]
 repo-path = "."
 regex = true
 entropy = true
 
 exclude-path-patterns = [
     {path-pattern = 'package-lock\.json$', reason = 'Lock file with lots of integrity hashes'},
-    {path-pattern = 'tartufo\.toml$', reason = 'gelato config file'},
+    {path-pattern = 'gelato\.toml$', reason = 'gelato config file'},
 ]
 
 exclude-signatures = [

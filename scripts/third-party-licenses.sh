@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Writes THIRD_PARTY_LICENSES: the license notices of every module linked into
-# the five shipped toolkit binaries and of the Go standard library, which their
+# the four shipped toolkit binaries and of the Go standard library, which their
 # licenses require to ship with the binaries. Run from the repository root
 # (GoReleaser before hook).
 set -euo pipefail
@@ -18,8 +18,7 @@ section() {
 # over the shipped GOOS values (.goreleaser.yaml builds), not the host's.
 modules=$(for goos in darwin linux; do
 	GOOS=$goos go list -deps -f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Dir}}{{end}}{{end}}' \
-		./cmd/toolkit ./cmd/toolkit-assume-role ./cmd/toolkit-show-md ./cmd/toolkit-serve-static \
-		./cmd/toolkit-serve-md
+		./cmd/toolkit ./cmd/toolkit-assume-role ./cmd/toolkit-show-md ./cmd/toolkit-serve-md
 done | sort -u)
 
 while read -r path dir; do

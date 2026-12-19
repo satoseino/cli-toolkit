@@ -27,7 +27,7 @@ type (
 		ModulePath          string          `arg:"" required:"" name:"ModulePath" help:"Module path for the project."`
 		GoVersion           string          `name:"go-version" default:"1.24.1" help:"Will appear in go.mod and GitHub Actions workflow."`
 		GolangcilintVersion SemVer          `name:"golangci-lint-version" default:"LATEST" help:"Version of golangci-lint, a pre-commit hook."`
-		GelatoVersion       SemVer          `name:"gelato-version" default:"LATEST" help:"Version of gelato, a pre-commit hook."`
+		GelatoVersion       SemVer          `name:"gelato-version" default:"LATEST" help:"Version of gelato, a pre-commit hook. Must be 0.2.1 or later."`
 		VersionSetters      []VersionSetter `kong:"-"`
 		TimeoutSeconds      int             `name:"timeout-seconds" default:"1" help:"Timeout scaffolding after this many seconds."`
 	}
@@ -36,14 +36,13 @@ type (
 		rootDir                 string
 		ProjectName             string          `arg:"" required:"" name:"ProjectName" help:"Python project name."`
 		Description             string          `name:"description" default:"PLACEHOLDER" help:"Short description of the project"`
-		GelatoVersion           SemVer          `name:"gelato-version" default:"LATEST" help:"Version of gelato, a pre-commit hook."`
+		GelatoVersion           SemVer          `name:"gelato-version" default:"LATEST" help:"Version of gelato, a pre-commit hook. Must be 0.2.1 or later."`
 		ShellCmdOnChangeVersion SemVer          `name:"shell-cmd-on-change-version" default:"LATEST" help:"Version of shell-cmd-on-change, a post-merge hook."`
 		RuffVersion             SemVer          `name:"ruff-version" default:"LATEST" help:"Version of ruff, a linting dependency."`
 		MypyVersion             SemVer          `name:"mypy-version" default:"LATEST" help:"Version of mypy, a linting dependency."`
 		PytestVersion           SemVer          `name:"pytest-version" default:"LATEST" help:"Version of pytest, a test dependency."`
 		PytestMockVersion       SemVer          `name:"pytest-mock-version" default:"LATEST" help:"Version of pytest-mock, a test dependency."`
 		PytestCovVersion        SemVer          `name:"pytest-cov-version" default:"LATEST" help:"Version of pytest-cov, a test dependency."`
-		SphinxVersion           SemVer          `name:"sphinx-version" default:"LATEST" help:"Version of sphinx, a doc dependency."`
 		PythonVersion           PythonVersion   `name:"python-version" required:"" help:"Python 3 interpreter version. Only accept major and minor version, i.e. the 3.Y format."`
 		VersionSetters          []VersionSetter `kong:"-"`
 		TimeoutSeconds          int             `name:"timeout-seconds" default:"1" help:"Timeout scaffolding after this many seconds."`
@@ -66,7 +65,7 @@ type (
 		TypeScriptVersion       SemVer          `name:"typescript-version" default:"LATEST" help:"Version of typescript."`
 		AwsCdkAssertVersion     SemVer          `name:"aws-cdk-assert-version" default:"LATEST" help:"Version of aws-cdk-assert, a test dependency."`
 		YamlVersion             SemVer          `name:"yaml-version" default:"LATEST" help:"Version of yaml, a test dependency."`
-		GelatoVersion           SemVer          `name:"gelato-version" default:"LATEST" help:"Version of gelato, a pre-commit hook."`
+		GelatoVersion           SemVer          `name:"gelato-version" default:"LATEST" help:"Version of gelato, a pre-commit hook. Must be 0.2.1 or later."`
 		NodejsVersion           NodejsVersion   `name:"nodejs-version" required:"" help:"Only accept major and minor version, i.e. the X.Y format."`
 		VersionSetters          []VersionSetter `kong:"-"`
 		TimeoutSeconds          int             `name:"timeout-seconds" default:"1" help:"Timeout scaffolding after this many seconds."`
@@ -524,7 +523,6 @@ func (c *PythonProjectCmd) BeforeReset() error {
 		{Registry: PyPI, Name: "pytest", Indirect: &c.PytestVersion},
 		{Registry: PyPI, Name: "pytest-mock", Indirect: &c.PytestMockVersion},
 		{Registry: PyPI, Name: "pytest-cov", Indirect: &c.PytestCovVersion},
-		{Registry: PyPI, Name: "Sphinx", Indirect: &c.SphinxVersion},
 		{Registry: GitHub, Scope: "satoseino", Name: "gelato", Indirect: &c.GelatoVersion},
 		{Registry: GitHub, Scope: "satoseino", Name: "shell-cmd-on-change", Indirect: &c.ShellCmdOnChangeVersion},
 	}

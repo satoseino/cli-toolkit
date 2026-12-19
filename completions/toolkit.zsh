@@ -17,7 +17,7 @@ _toolkit_start_ts_cdk_project() {
         '--typescript-version[Version of typescript.]:value: ' \
         '--aws-cdk-assert-version[Version of aws-cdk-assert, a test dependency.]:value: ' \
         '--yaml-version[Version of yaml, a test dependency.]:value: ' \
-        '--gelato-version[Version of gelato, a pre-commit hook.]:value: ' \
+        '--gelato-version[Version of gelato, a pre-commit hook. Must be 0.2.1 or later.]:value: ' \
         '--nodejs-version[Only accept major and minor version, i.e. the X.Y format.]:value: ' \
         '--timeout-seconds[Timeout scaffolding after this many seconds.]:value: ' \
         '1:project name: '
@@ -27,14 +27,13 @@ _toolkit_start_python_project() {
     _arguments \
         '(-h --help)'{-h,--help}'[Show context-sensitive help.]' \
         '--description[Short description of the project]:value: ' \
-        '--gelato-version[Version of gelato, a pre-commit hook.]:value: ' \
+        '--gelato-version[Version of gelato, a pre-commit hook. Must be 0.2.1 or later.]:value: ' \
         '--shell-cmd-on-change-version[Version of shell-cmd-on-change, a post-merge hook.]:value: ' \
         '--ruff-version[Version of ruff, a linting dependency.]:value: ' \
         '--mypy-version[Version of mypy, a linting dependency.]:value: ' \
         '--pytest-version[Version of pytest, a test dependency.]:value: ' \
         '--pytest-mock-version[Version of pytest-mock, a test dependency.]:value: ' \
         '--pytest-cov-version[Version of pytest-cov, a test dependency.]:value: ' \
-        '--sphinx-version[Version of sphinx, a doc dependency.]:value: ' \
         '--python-version[Python 3 interpreter version. Only accept major and minor version, i.e. the 3.Y format.]:value: ' \
         '--timeout-seconds[Timeout scaffolding after this many seconds.]:value: ' \
         '1:project name: '
@@ -45,7 +44,7 @@ _toolkit_start_go_project() {
         '(-h --help)'{-h,--help}'[Show context-sensitive help.]' \
         '--go-version[Will appear in go.mod and GitHub Actions workflow.]:value: ' \
         '--golangci-lint-version[Version of golangci-lint, a pre-commit hook.]:value: ' \
-        '--gelato-version[Version of gelato, a pre-commit hook.]:value: ' \
+        '--gelato-version[Version of gelato, a pre-commit hook. Must be 0.2.1 or later.]:value: ' \
         '--timeout-seconds[Timeout scaffolding after this many seconds.]:value: ' \
         '1:module path: '
 }

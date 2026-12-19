@@ -22,7 +22,6 @@ dependencies = []
 default-groups = [
     "linting",
     "test",
-    "docs",
 ]
 
 [dependency-groups]
@@ -35,13 +34,6 @@ test = [
     "pytest~={% .PytestVersion.MajorMinor %}",
     "pytest-mock~={% .PytestMockVersion.MajorMinor %}",
     "pytest-cov~={% .PytestCovVersion.MajorMinor %}",
-]
-
-docs = [
-    "sphinx~={% .SphinxVersion.MajorMinor %}",
-    "sphinx-rtd-theme",
-    "sphinx-autodoc-typehints",
-    "sphinx-copybutton",
 ]
 
 [tool.pytest.ini_options]

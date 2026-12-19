@@ -4,7 +4,7 @@ Personal Go CLI programs, one `main` package per binary under `cmd/`. See `READM
 
 ## CLI parsing: kong only for `cmd/toolkit`
 
-Only `cmd/toolkit` uses `github.com/alecthomas/kong`. The other binaries (`toolkit-assume-role`, `toolkit-show-md`, `toolkit-serve-static`, `toolkit-serve-md`) are single-purpose and use the standard library `flag` package with a hand-written `helpMsg` assigned to `flag.Usage`. Keep it that way: don't bring kong into them, and don't add another CLI framework.
+Only `cmd/toolkit` uses `github.com/alecthomas/kong`. The other binaries (`toolkit-assume-role`, `toolkit-show-md`, `toolkit-serve-md`) are single-purpose and use the standard library `flag` package with a hand-written `helpMsg` assigned to `flag.Usage`. Keep it that way: don't bring kong into them, and don't add another CLI framework.
 
 ### `toolkit` subcommands (kong)
 
@@ -33,10 +33,6 @@ To pin a new tool in a scaffold, add four things:
 - A new file in a tree is picked up automatically, with no registration needed.
 - `scaffold/.go/` is a lighter copy of this repo's own `.golangci.yaml`, `Makefile` and `.pre-commit-config.yaml`. When you change shared lint or tooling policy here, check whether the template should get the same change. Repo-specific exclusion rules stay out of it.
 
-## `tui` and `cmd/toolkit-tui`: intentional pre-MVP
-
-`tui` and `cmd/toolkit-tui` are a deliberately half-baked bubbletea TUI for the Python scaffold. Don't polish, refactor, extend or add tests for them unless asked. Do keep them compiling: `tui` embeds `scaffold.VersionSetter` and `cmd/toolkit-tui` calls `PythonProjectCmd.BeforeReset()` by hand, so changes to the scaffold's exported API must carry through there. `scripts/` holds release tooling that GoReleaser runs (`third-party-licenses.sh`), not Go code.
-
 ## Credentials (`toolkit-assume-role`)
 
 - `toolkit-assume-role` is an AWS CLI `credential_process`. **Stdout carries only the credential JSON.** All prompts (MFA code) and logs go through `terminal.TTY` on `/dev/tty`, which is why it only works on macOS/Linux. Never print anything else to stdout there.
@@ -44,7 +40,7 @@ To pin a new tool in a scaffold, add four things:
 
 ## Package layout and naming
 
-- No Go package folders that exist purely for organization. Every top-level package (`cipher`, `creds`, `jsonstream`, `key`, `markdown`, `scaffold`, `terminal`, `tui`, `version`) owns real behavior. This doesn't constrain non-Go asset directories such as the scaffold template trees or `scripts/`.
+- No Go package folders that exist purely for organization. Every top-level package (`cipher`, `creds`, `jsonstream`, `key`, `markdown`, `scaffold`, `terminal`, `version`) owns real behavior. This doesn't constrain non-Go asset directories such as the scaffold template trees or `scripts/`.
 - Exported names read naturally with their package qualifier and don't stutter (`creds.Processor`, `key.KeyringProvider`, not `creds.CredsProcessor`). Read a new name back as `pkg.TypeName` before committing to it.
 
 ## Composition and interfaces
@@ -66,7 +62,7 @@ To pin a new tool in a scaffold, add four things:
 - Run `pre-commit install -t pre-commit` before contributing.
 - Use the `Makefile` targets rather than calling `go test` / `golangci-lint` directly. `make all` (test + lint) is the default target and the bar for a change being done. `make fmt` auto-fixes formatting.
 - `golangci-lint` must pass. Suppress a false positive case by case in `.golangci.yaml` under `linters.exclusions.rules`, scoped to the specific `path` and `text`, with a comment explaining why. Never use a blanket `//nolint` or disable a linter. Exception: `govet`'s `fieldalignment` diagnostic encodes struct-specific byte counts, so it can't be pinned to a stable `text:` regex. Suppress it with an inline, linter-scoped `//nolint:govet // fieldalignment: ...` comment on the struct instead, explaining why the field order is intentional.
-- [`gelato`](https://github.com/satoseino/gelato), a tartufo-compatible port, does secret scanning. It still reads `tartufo.toml`. Exclude false positives there, not by skipping the hook.
+- [`gelato`](https://github.com/satoseino/gelato) does secret scanning, configured in `gelato.toml`. Exclude false positives there, not by skipping the hook.
 - Coding agents: never invoke the secret scanner yourself (`make lint-all`, a raw `pre-commit run ... gelato`, or `gelato scan`). It floods context for no benefit, and the git hook already enforces it.
 - Import grouping (standard / third-party / this module, via `gci`) and other style rules are auto-fixed by the tooling. Run `make fmt` rather than hand-arranging imports.
 
@@ -80,7 +76,9 @@ All new or changed exported identifiers require godoc-style comments.
 
 ## Release and distribution (GoReleaser / Homebrew)
 
-A `v*` tag runs `.github/workflows/release.yaml`, which runs GoReleaser with `.goreleaser.yaml`. One archive per platform holds `toolkit`, `toolkit-assume-role`, `toolkit-show-md`, `toolkit-serve-static` and `toolkit-serve-md`, so one `cli-toolkit` formula in `satoseino/homebrew-tap` installs all five, plus `toolkit`'s completions and `THIRD_PARTY_LICENSES`. `toolkit-tui` is not shipped. Every binary reports the `version` package's `-X`-stamped version (`toolkit --version`, `-version` for the others).
+A `v*` tag runs `.github/workflows/release.yaml`, which runs GoReleaser with `.goreleaser.yaml`. One archive per platform holds `toolkit`, `toolkit-assume-role`, `toolkit-show-md` and `toolkit-serve-md`, so one `cli-toolkit` formula in `satoseino/homebrew-tap` installs all four, plus `toolkit`'s completions and `THIRD_PARTY_LICENSES`. Every binary reports the `version` package's `-X`-stamped version (`toolkit --version`, `-version` for the others).
+
+`scripts/` holds release tooling that GoReleaser runs (`third-party-licenses.sh`), not Go code.
 
 The tap token is the `HOMEBREW_TAP_TOKEN` repository secret, a fine-grained PAT limited to Contents read/write on `satoseino/homebrew-tap`. When it expires, releases still publish, but the tap update fails.
 
