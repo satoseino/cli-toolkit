@@ -35,7 +35,7 @@ To pin a new tool in a scaffold, add four things:
 
 ## Credentials (`toolkit-assume-role`)
 
-- `toolkit-assume-role` is an AWS CLI `credential_process`. **Stdout carries only the credential JSON.** All prompts (MFA code) and logs go through `terminal.TTY` on the device from `terminal.Open`: `/dev/tty` on macOS/Linux, `CONIN$` + `CONOUT$` on Windows. Never print anything else to stdout there. Only a failure to open the terminal goes to stderr.
+- `toolkit-assume-role` is an AWS CLI `credential_process`. **Stdout carries only the credential JSON.** All prompts (MFA code) and logs go through `terminal.TTY` on the device from `terminal.Open`: `/dev/tty` on macOS/Linux, `CONIN$` + `CONOUT$` on Windows. Never print anything else to stdout there. Stderr carries only what is printed before the terminal is open: `-version`, flag usage and parsing errors, and a failure to open the terminal.
 - Cached credentials are AES-GCM encrypted on disk (`creds` + `cipher`). The key lives in the OS keyring via `key.KeyringProvider`. Credentials and keys are never logged.
 
 ## Package layout and naming

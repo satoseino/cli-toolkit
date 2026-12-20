@@ -52,6 +52,13 @@ jobs:
       - name: Lint
         run: make lint
 
+      # The lint run above skips files built only for Windows. Keep this after it,
+      # so pre-commit has already built golangci-lint for the runner's own OS.
+      - name: Lint Windows files
+        run: make lint
+        env:
+          GOOS: windows
+
   # toolkit-assume-role is the only binary that supports Windows, so this covers
   # just that binary and the packages it uses.
   test-windows:
