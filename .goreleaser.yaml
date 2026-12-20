@@ -9,7 +9,7 @@ before:
     - go mod tidy
     - ./scripts/third-party-licenses.sh
 
-# No Windows build: toolkit-assume-role needs /dev/tty, and Homebrew is
+# No Windows build: releases are packaged for Homebrew only, which is
 # macOS/Linux only. The other builds reuse the first build's common keys.
 builds:
   - id: toolkit

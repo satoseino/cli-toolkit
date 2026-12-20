@@ -35,7 +35,7 @@ To pin a new tool in a scaffold, add four things:
 
 ## Credentials (`toolkit-assume-role`)
 
-- `toolkit-assume-role` is an AWS CLI `credential_process`. **Stdout carries only the credential JSON.** All prompts (MFA code) and logs go through `terminal.TTY` on `/dev/tty`, which is why it only works on macOS/Linux. Never print anything else to stdout there.
+- `toolkit-assume-role` is an AWS CLI `credential_process`. **Stdout carries only the credential JSON.** All prompts (MFA code) and logs go through `terminal.TTY` on the device from `terminal.Open`: `/dev/tty` on macOS/Linux, `CONIN$` + `CONOUT$` on Windows. Never print anything else to stdout there. Stderr carries only what is printed before the terminal is open: `-version`, flag usage and parsing errors, and a failure to open the terminal.
 - Cached credentials are AES-GCM encrypted on disk (`creds` + `cipher`). The key lives in the OS keyring via `key.KeyringProvider`. Credentials and keys are never logged.
 
 ## Package layout and naming
@@ -76,7 +76,7 @@ All new or changed exported identifiers require godoc-style comments.
 
 ## Release and distribution (GoReleaser / Homebrew)
 
-A `v*` tag runs `.github/workflows/release.yaml`, which runs GoReleaser with `.goreleaser.yaml`. One archive per platform holds `toolkit`, `toolkit-assume-role`, `toolkit-show-md` and `toolkit-serve-md`, so one `cli-toolkit` formula in `satoseino/homebrew-tap` installs all four, plus `toolkit`'s completions and `THIRD_PARTY_LICENSES`. Every binary reports the `version` package's `-X`-stamped version (`toolkit --version`, `-version` for the others).
+A `v*` tag runs `.github/workflows/release.yaml`, which runs GoReleaser with `.goreleaser.yaml`. One archive per platform holds `toolkit`, `toolkit-assume-role`, `toolkit-show-md` and `toolkit-serve-md`, so one `cli-toolkit` formula in `satoseino/homebrew-tap` installs all four, plus `toolkit`'s completions and `THIRD_PARTY_LICENSES`. There is no Windows release: `toolkit-assume-role` is the only binary supported there, installed with `go install`, and the `test-windows` CI job covers only the packages it uses. Every binary reports the `version` package's `-X`-stamped version (`toolkit --version`, `-version` for the others).
 
 `scripts/` holds release tooling that GoReleaser runs (`third-party-licenses.sh`), not Go code.
 

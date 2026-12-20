@@ -70,7 +70,7 @@ func main() {
 
 	defer func() { os.Exit(exitCode) }()
 
-	// Parse before opening /dev/tty so -version works without a controlling
+	// Parse before opening the terminal so -version works without a controlling
 	// terminal. It prints to stderr because stdout carries only credentials.
 	registerFlagsAndHelp()
 
@@ -82,8 +82,12 @@ func main() {
 		return
 	}
 
-	device, err := os.OpenFile("/dev/tty", os.O_RDWR|os.O_SYNC, 0600)
+	device, err := terminal.Open()
 	if err != nil {
+		// With no terminal to log to, stderr is the only place left. The AWS
+		// CLI includes it in its own error message.
+		_, _ = fmt.Fprintf(os.Stderr, "toolkit-assume-role: %s\n", err)
+
 		exitCode = 1
 
 		return
