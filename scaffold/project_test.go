@@ -1,15 +1,20 @@
 package scaffold
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
 	"fmt"
+	"io/fs"
+	"maps"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"testing/fstest"
 	"text/template"
 
 	"github.com/BurntSushi/toml"
@@ -131,10 +136,15 @@ func TestProjects(t *testing.T) {
 		err = cmd.AfterApply()
 		require.NoError(t, err)
 
+		var out bytes.Buffer
+
 		cmd.rootDir = tempDir
+		cmd.out = &out
 
 		err = cmd.Run()
 		require.NoError(t, err)
+
+		assert.Equal(t, closingMessage+"\n", out.String())
 
 		contents, err := os.ReadFile(filepath.Clean(filepath.Join(tempDir, ".github", "workflows", "test-and-lint.yaml")))
 		require.NoError(t, err)
@@ -185,6 +195,8 @@ func TestProjects(t *testing.T) {
 
 			assert.Equal(t, contents1, contents)
 		}
+
+		assertRefusesToOverwrite(t, &cmd, &out, tempDir)
 	})
 
 	t.Run("PythonProject", func(t *testing.T) {
@@ -238,10 +250,15 @@ func TestProjects(t *testing.T) {
 		err = cmd.AfterApply()
 		require.NoError(t, err)
 
+		var out bytes.Buffer
+
 		cmd.rootDir = tempDir
+		cmd.out = &out
 
 		err = cmd.Run()
 		require.NoError(t, err)
+
+		assert.Equal(t, closingMessage+"\n", out.String())
 
 		var contents []byte
 
@@ -314,6 +331,8 @@ func TestProjects(t *testing.T) {
 
 			assert.Equal(t, contents1, contents)
 		}
+
+		assertRefusesToOverwrite(t, &cmd, &out, tempDir)
 	})
 
 	t.Run("TsCdkProject", func(t *testing.T) {
@@ -367,10 +386,15 @@ func TestProjects(t *testing.T) {
 		err = cmd.AfterApply()
 		require.NoError(t, err)
 
+		var out bytes.Buffer
+
 		cmd.rootDir = tempDir
+		cmd.out = &out
 
 		err = cmd.Run()
 		require.NoError(t, err)
+
+		assert.Equal(t, closingMessage+"\n", out.String())
 
 		var contents, contents1 []byte
 
@@ -435,6 +459,195 @@ func TestProjects(t *testing.T) {
 
 		assert.Equal(t, "https://github.com/satoseino/gelato", preCommitConfig.Repos[0].Repo)
 		assert.Equal(t, gelatoTag, preCommitConfig.Repos[0].Rev)
+
+		assertRefusesToOverwrite(t, &cmd, &out, tempDir)
+	})
+}
+
+// assertRefusesToOverwrite reruns cmd in the project it has just scaffolded in
+// dir, after removing one file. The rerun must list every remaining file, and
+// neither restore the removed one nor print the closing message again.
+func assertRefusesToOverwrite(t *testing.T, cmd interface{ Run() error }, out *bytes.Buffer, dir string) {
+	t.Helper()
+
+	require.NoError(t, os.Remove(filepath.Join(dir, "gelato.toml")))
+
+	before := snapshot(t, dir)
+
+	out.Reset()
+
+	err := cmd.Run()
+	require.Error(t, err)
+
+	_, listing, found := strings.Cut(err.Error(), "\n")
+	require.True(t, found)
+
+	assert.Equal(t, slices.Sorted(maps.Keys(before)), strings.Split(listing, "\n"))
+	assert.Equal(t, before, snapshot(t, dir))
+	assert.Empty(t, out.String())
+}
+
+// snapshot maps the slash-separated path of every non-directory under dir to
+// its contents, or to its target for a symlink.
+func snapshot(t *testing.T, dir string) map[string]string {
+	t.Helper()
+
+	found := map[string]string{}
+
+	tree := os.DirFS(dir)
+
+	err := fs.WalkDir(tree, ".", func(name string, entry fs.DirEntry, err error) error {
+		if err != nil || entry.IsDir() {
+			return err
+		}
+
+		if entry.Type()&fs.ModeSymlink != 0 {
+			target, linkErr := os.Readlink(filepath.Join(dir, name))
+			found[name] = "-> " + target
+
+			return linkErr
+		}
+
+		contents, err := fs.ReadFile(tree, name)
+		found[name] = string(contents)
+
+		return err
+	})
+	require.NoError(t, err)
+
+	return found
+}
+
+func TestRenderTree(t *testing.T) {
+	data := struct{ Name string }{Name: "my-project"}
+
+	testCases := []struct {
+		name     string
+		tree     fstest.MapFS
+		expected []outputFile
+	}{
+		{
+			name: "same base name in two directories",
+			tree: fstest.MapFS{
+				".tree/a/__init__.py.tmplt": {Data: []byte("a")},
+				".tree/b/__init__.py.tmplt": {Data: []byte("b")},
+			},
+			expected: []outputFile{
+				{path: "a/__init__.py", contents: []byte("a")},
+				{path: "b/__init__.py", contents: []byte("b")},
+			},
+		},
+		{
+			name:     "empty template",
+			tree:     fstest.MapFS{".tree/py.typed.tmplt": {}},
+			expected: []outputFile{{path: "py.typed"}},
+		},
+		{
+			name: "substitution next to a GitHub Actions expression",
+			tree: fstest.MapFS{
+				".tree/.github/ci.yaml.tmplt": {Data: []byte("{% .Name %} {% DashLower .Name %} ${{ github.ref }}")},
+			},
+			expected: []outputFile{
+				{path: ".github/ci.yaml", contents: []byte("my-project my_project ${{ github.ref }}")},
+			},
+		},
+		{
+			name: "AGENTS.md link next to every CLAUDE.md",
+			tree: fstest.MapFS{
+				".tree/CLAUDE.md.tmplt":            {Data: []byte("root")},
+				".tree/docs/guide/CLAUDE.md.tmplt": {Data: []byte("nested")},
+			},
+			expected: []outputFile{
+				{path: "CLAUDE.md", contents: []byte("root")},
+				{path: "AGENTS.md", linkTarget: "CLAUDE.md"},
+				{path: "docs/guide/CLAUDE.md", contents: []byte("nested")},
+				{path: "docs/guide/AGENTS.md", linkTarget: "CLAUDE.md"},
+			},
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			files, err := renderTree(tc.tree, ".tree", data)
+			require.NoError(t, err)
+
+			require.Len(t, files, len(tc.expected))
+
+			for i, expected := range tc.expected {
+				assert.Equal(t, expected.path, files[i].path)
+				assert.Equal(t, expected.linkTarget, files[i].linkTarget)
+				assert.Equal(t, string(expected.contents), string(files[i].contents))
+			}
+		})
+	}
+
+	t.Run("error names the full template path", func(t *testing.T) {
+		tree := fstest.MapFS{
+			".tree/a/same.txt.tmplt": {Data: []byte("fine")},
+			".tree/b/same.txt.tmplt": {Data: []byte("{% .Missing %}")},
+		}
+
+		files, err := renderTree(tree, ".tree", data)
+		require.ErrorContains(t, err, ".tree/b/same.txt.tmplt")
+		assert.Nil(t, files)
+	})
+}
+
+func TestWriteAll(t *testing.T) {
+	t.Run("files and links", func(t *testing.T) {
+		dir := t.TempDir()
+
+		// An existing directory is not a conflict.
+		require.NoError(t, os.Mkdir(filepath.Join(dir, "docs"), 0750))
+
+		err := writeAll(dir, []outputFile{
+			{path: "docs/CLAUDE.md", contents: []byte("instructions")},
+			{path: "docs/AGENTS.md", linkTarget: "CLAUDE.md"},
+			{path: "src/pkg/py.typed"},
+		})
+		require.NoError(t, err)
+
+		assert.Equal(t, map[string]string{
+			"docs/CLAUDE.md":   "instructions",
+			"docs/AGENTS.md":   "-> CLAUDE.md",
+			"src/pkg/py.typed": "",
+		}, snapshot(t, dir))
+
+		contents, err := os.ReadFile(filepath.Clean(filepath.Join(dir, "docs", "AGENTS.md")))
+		require.NoError(t, err)
+		assert.Equal(t, "instructions", string(contents))
+	})
+
+	t.Run("conflicts", func(t *testing.T) {
+		dir := t.TempDir()
+
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "b.txt"), []byte("mine"), 0600))
+		require.NoError(t, os.Symlink("nowhere", filepath.Join(dir, "a.txt")))
+
+		before := snapshot(t, dir)
+
+		err := writeAll(dir, []outputFile{
+			{path: "new/c.txt", contents: []byte("c")},
+			{path: "b.txt", contents: []byte("b")},
+			{path: "a.txt", contents: []byte("a")},
+		})
+		require.ErrorContains(t, err, ":\na.txt\nb.txt")
+		assert.NotContains(t, err.Error(), "c.txt")
+		assert.Equal(t, before, snapshot(t, dir))
+		assert.NoDirExists(t, filepath.Join(dir, "new"))
+	})
+
+	t.Run("parent path is a regular file", func(t *testing.T) {
+		dir := t.TempDir()
+
+		require.NoError(t, os.WriteFile(filepath.Join(dir, "src"), nil, 0600))
+
+		err := writeAll(dir, []outputFile{
+			{path: "a.txt", contents: []byte("a")},
+			{path: "src/b.txt", contents: []byte("b")},
+		})
+		require.ErrorContains(t, err, "src/b.txt")
+		assert.NoFileExists(t, filepath.Join(dir, "a.txt"))
 	})
 }
 

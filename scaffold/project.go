@@ -1,6 +1,7 @@
 package scaffold
 
 import (
+	"bytes"
 	"context"
 	"embed"
 	"errors"
@@ -9,8 +10,10 @@ import (
 	"io/fs"
 	"net/http"
 	"os"
+	"path"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"text/template"
@@ -22,17 +25,21 @@ import (
 )
 
 type (
+	// GoProjectCmd scaffolds a Go project in the current directory.
 	GoProjectCmd struct {
+		out                 io.Writer
 		rootDir             string
 		ModulePath          string          `arg:"" required:"" name:"ModulePath" help:"Module path for the project."`
 		GoVersion           string          `name:"go-version" default:"1.24.1" help:"Will appear in go.mod and GitHub Actions workflow."`
 		GolangcilintVersion SemVer          `name:"golangci-lint-version" default:"LATEST" help:"Version of golangci-lint, a pre-commit hook."`
 		GelatoVersion       SemVer          `name:"gelato-version" default:"LATEST" help:"Version of gelato, a pre-commit hook. Must be 0.2.1 or later."`
 		VersionSetters      []VersionSetter `kong:"-"`
-		TimeoutSeconds      int             `name:"timeout-seconds" default:"1" help:"Timeout scaffolding after this many seconds."`
+		TimeoutSeconds      int             `name:"timeout-seconds" default:"10" help:"Timeout scaffolding after this many seconds."`
 	}
 
+	// PythonProjectCmd scaffolds a Python project in the current directory.
 	PythonProjectCmd struct {
+		out                     io.Writer
 		rootDir                 string
 		ProjectName             string          `arg:"" required:"" name:"ProjectName" help:"Python project name."`
 		Description             string          `name:"description" default:"PLACEHOLDER" help:"Short description of the project"`
@@ -45,10 +52,12 @@ type (
 		PytestCovVersion        SemVer          `name:"pytest-cov-version" default:"LATEST" help:"Version of pytest-cov, a test dependency."`
 		PythonVersion           PythonVersion   `name:"python-version" required:"" help:"Python 3 interpreter version. Only accept major and minor version, i.e. the 3.Y format."`
 		VersionSetters          []VersionSetter `kong:"-"`
-		TimeoutSeconds          int             `name:"timeout-seconds" default:"1" help:"Timeout scaffolding after this many seconds."`
+		TimeoutSeconds          int             `name:"timeout-seconds" default:"10" help:"Timeout scaffolding after this many seconds."`
 	}
 
+	// TsCdkProjectCmd scaffolds a TypeScript CDK project in the current directory.
 	TsCdkProjectCmd struct {
+		out                     io.Writer
 		rootDir                 string
 		ProjectName             string          `arg:"" required:"" name:"ProjectName" help:"TypeScript CDK project name."`
 		EslintVersion           SemVer          `name:"eslint-version" default:"LATEST" help:"Version of eslint, a dev dependency."`
@@ -68,10 +77,15 @@ type (
 		GelatoVersion           SemVer          `name:"gelato-version" default:"LATEST" help:"Version of gelato, a pre-commit hook. Must be 0.2.1 or later."`
 		NodejsVersion           NodejsVersion   `name:"nodejs-version" required:"" help:"Only accept major and minor version, i.e. the X.Y format."`
 		VersionSetters          []VersionSetter `kong:"-"`
-		TimeoutSeconds          int             `name:"timeout-seconds" default:"1" help:"Timeout scaffolding after this many seconds."`
+		TimeoutSeconds          int             `name:"timeout-seconds" default:"10" help:"Timeout scaffolding after this many seconds."`
 	}
 
-	WriteHook func(io.Writer) error
+	// outputFile is one file or symlink to create, relative to the project root.
+	outputFile struct {
+		path       string // slash-separated
+		linkTarget string // when set, path becomes a symlink to it and contents is ignored
+		contents   []byte
+	}
 
 	PythonVersion struct {
 		Major string
@@ -106,6 +120,14 @@ const (
 	GitHub Registry = iota
 	PyPI
 	NPM
+
+	tmpltExt = ".tmplt"
+
+	claudeFile = "CLAUDE.md"
+	agentsFile = "AGENTS.md"
+
+	closingMessage = `Project scaffolded. Review the generated files, then run the setup commands your project needs (install dependencies and git hooks, commit lock files).
+GitHub Actions are referenced by version; pin them to commit SHAs if you want.`
 )
 
 var (
@@ -123,8 +145,6 @@ var (
 	npmAPIBURLPrefix = "https://registry.npmjs.org"
 
 	pypiURLPrefix = "https://pypi.org/pypi"
-
-	tmpltExt = ".tmplt"
 
 	semVerRegex = regexp.MustCompile(`^(\d+)\.(\d+)(\..+)?$`)
 )
@@ -212,45 +232,26 @@ func (sv *SemVer) Set() bool {
 	return sv.set
 }
 
-func ToModFile(modulePath, goVersion string) WriteHook {
-	return func(fd io.Writer) error {
-		goModFile := new(modfile.File)
+// ToModFile returns the contents of a starter go.mod file.
+func ToModFile(modulePath, goVersion string) ([]byte, error) {
+	goModFile := new(modfile.File)
 
-		err := goModFile.AddModuleStmt(modulePath)
-		if err != nil {
-			return fmt.Errorf("failed to add module statement to go.mod file: %w", err)
-		}
-
-		err = goModFile.AddGoStmt(goVersion)
-		if err != nil {
-			return fmt.Errorf("failed to add go statement to go.mod file: %w", err)
-		}
-
-		contents, err := goModFile.Format()
-		if err != nil {
-			return fmt.Errorf("failed to format starter go.mod file: %w", err)
-		}
-
-		_, err = fd.Write(contents)
-
-		return err
-	}
-}
-
-func WriteToFile(dir, name string, hook WriteHook) (err error) {
-	fd, err := os.Create(filepath.Clean(filepath.Join(dir, name)))
+	err := goModFile.AddModuleStmt(modulePath)
 	if err != nil {
-		return fmt.Errorf("failed to create %q file: %w", name, err)
+		return nil, fmt.Errorf("failed to add module statement to go.mod file: %w", err)
 	}
 
-	defer func() { _ = fd.Close() }()
-
-	err = hook(fd)
+	err = goModFile.AddGoStmt(goVersion)
 	if err != nil {
-		return fmt.Errorf("failed to write to %q: %w", name, err)
+		return nil, fmt.Errorf("failed to add go statement to go.mod file: %w", err)
 	}
 
-	return nil
+	contents, err := goModFile.Format()
+	if err != nil {
+		return nil, fmt.Errorf("failed to format starter go.mod file: %w", err)
+	}
+
+	return contents, nil
 }
 
 func landFromPublicEndpoint(ctx context.Context, url, path string) (value string, err error) {
@@ -307,112 +308,141 @@ func dashLower(s string) string {
 	return strings.ReplaceAll(s, "-", "_")
 }
 
-func touch(path string) error {
-	fd, err := os.Create(filepath.Clean(path))
+// renderTree renders every template under root in srcFS into memory. It adds an
+// AGENTS.md symlink next to each rendered CLAUDE.md, because go:embed rejects
+// symlinks in the template trees themselves.
+func renderTree(srcFS fs.FS, root string, data any) ([]outputFile, error) {
+	var files []outputFile
+
+	err := fs.WalkDir(srcFS, root, func(srcPath string, entry fs.DirEntry, err error) error {
+		if err != nil {
+			return fmt.Errorf("failed to walk template tree at %q: %s", srcPath, err.Error())
+		}
+
+		if entry.IsDir() {
+			return nil
+		}
+
+		contents, err := renderTemplate(srcFS, srcPath, data)
+		if err != nil {
+			return err
+		}
+
+		destPath := strings.TrimSuffix(strings.TrimPrefix(srcPath, root+"/"), tmpltExt)
+		files = append(files, outputFile{path: destPath, contents: contents})
+
+		if path.Base(destPath) == claudeFile {
+			files = append(files, outputFile{path: path.Join(path.Dir(destPath), agentsFile), linkTarget: claudeFile})
+		}
+
+		return nil
+	})
 	if err != nil {
-		return fmt.Errorf("failed to create empty file %q: %w", path, err)
+		return nil, err
 	}
 
-	defer func() { _ = fd.Close() }()
+	return files, nil
+}
+
+// renderTemplate parses one template under its full path, so that templates
+// sharing a base name stay apart and errors point to the right file.
+func renderTemplate(srcFS fs.FS, srcPath string, data any) ([]byte, error) {
+	text, err := fs.ReadFile(srcFS, srcPath)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read template %q: %s", srcPath, err.Error())
+	}
+
+	tmplt, err := template.New(srcPath).Delims("{%", "%}").Funcs(template.FuncMap{"DashLower": dashLower}).Parse(string(text))
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse template %q: %s", srcPath, err.Error())
+	}
+
+	var buf bytes.Buffer
+
+	if err = tmplt.Execute(&buf, data); err != nil {
+		return nil, fmt.Errorf("failed to render template %q: %s", srcPath, err.Error())
+	}
+
+	return buf.Bytes(), nil
+}
+
+// writeAll creates files under dest. It refuses to overwrite: if any path
+// already exists, it writes nothing and returns an error listing them all.
+func writeAll(dest string, files []outputFile) error {
+	if err := checkConflicts(dest, files); err != nil {
+		return err
+	}
+
+	for _, file := range files {
+		if err := writeOutputFile(filepath.Join(dest, filepath.FromSlash(file.path)), file); err != nil {
+			return err
+		}
+	}
 
 	return nil
 }
 
-func writeFiles(dest string, srcFS embed.FS, srcPrefix string, data any) (err error) {
-	var items []fs.DirEntry
+func checkConflicts(dest string, files []outputFile) error {
+	var conflicts []string
 
-	srcDirs := make([]string, 1, 2)
-	srcFiles := make([]string, 0, 5)
+	for _, file := range files {
+		// Lstat, unlike Stat, also finds dangling symlinks.
+		_, err := os.Lstat(filepath.Join(dest, filepath.FromSlash(file.path)))
 
-	if _, err = srcFS.ReadDir(srcPrefix); err != nil {
-		return fmt.Errorf("%q is not a directory of data files: %w", srcPrefix, err)
+		switch {
+		case err == nil:
+			conflicts = append(conflicts, file.path)
+		case !errors.Is(err, fs.ErrNotExist):
+			return fmt.Errorf("failed to check whether %q exists: %s", file.path, err.Error())
+		}
 	}
 
-	srcDirs[0] = srcPrefix
-
-	var srcDir, newDestDir string
-
-	for len(srcDirs) > 0 {
-		srcDir = srcDirs[0]
-
-		items, err = srcFS.ReadDir(srcDir)
-		if err != nil {
-			return fmt.Errorf("failed to open the relative directory %q in data files tree: %w", srcDir, err)
-		}
-
-		for _, item := range items {
-			if item.IsDir() {
-				newSrcDir := filepath.Clean(filepath.Join(srcDir, item.Name()))
-				srcDirs = append(srcDirs, newSrcDir)
-
-				newDestDir, err = filepath.Rel(srcPrefix, newSrcDir)
-				if err != nil {
-					return fmt.Errorf("erroneous directory %q from data files tree: %w", newSrcDir, err)
-				}
-
-				if err = os.MkdirAll(filepath.Clean(filepath.Join(dest, newDestDir)), 0750); err != nil {
-					return fmt.Errorf("failed to create directory %q in destination folder: %w", newDestDir, err)
-				}
-
-				continue
-			}
-
-			srcFiles = append(srcFiles, filepath.Clean(filepath.Join(srcDir, item.Name())))
-		}
-
-		srcDirs = srcDirs[1:]
+	if len(conflicts) == 0 {
+		return nil
 	}
 
-	tmplt, err := template.New("entry").Delims("{%", "%}").Funcs(template.FuncMap{"DashLower": dashLower}).ParseFS(srcFS, srcFiles...)
+	slices.Sort(conflicts)
+
+	return fmt.Errorf("refusing to overwrite existing files, nothing was written:\n%s", strings.Join(conflicts, "\n"))
+}
+
+func writeOutputFile(target string, file outputFile) error {
+	if err := os.MkdirAll(filepath.Dir(target), 0750); err != nil {
+		return fmt.Errorf("failed to create the parent directory of %q: %s", file.path, err.Error())
+	}
+
+	if file.linkTarget != "" {
+		if err := os.Symlink(file.linkTarget, target); err != nil {
+			return fmt.Errorf("failed to create symlink %q: %s", file.path, err.Error())
+		}
+
+		return nil
+	}
+
+	fd, err := os.Create(filepath.Clean(target))
 	if err != nil {
-		return fmt.Errorf("failed to parse data files as templates: %w", err)
+		return fmt.Errorf("failed to create file %q: %s", file.path, err.Error())
 	}
 
-	var wg sync.WaitGroup
-
-	semaphore := make(chan struct{}, 7)
-	out := make(chan error)
-
-	for _, srcFile := range srcFiles {
-		wg.Add(1)
-
-		go func() {
-			defer wg.Done()
-
-			semaphore <- struct{}{}
-			defer func() { <-semaphore }()
-
-			destItem, err1 := filepath.Rel(srcPrefix, srcFile)
-			if err1 != nil {
-				out <- fmt.Errorf("name of the data file %q does not start with prefix %q: %w", srcFile, srcPrefix, err1)
-
-				return
-			}
-
-			err1 = WriteToFile(dest, strings.TrimSuffix(destItem, tmpltExt), func(fd io.Writer) error {
-				return tmplt.ExecuteTemplate(fd, filepath.Base(srcFile), data)
-			})
-			if err1 != nil {
-				out <- fmt.Errorf("failed to create new file from template %q: %w", srcFile, err1)
-
-				return
-			}
-		}()
+	_, err = fd.Write(file.contents)
+	if err = errors.Join(err, fd.Close()); err != nil {
+		return fmt.Errorf("failed to write file %q: %s", file.path, err.Error())
 	}
 
-	go func() {
-		wg.Wait()
+	return nil
+}
 
-		close(out)
-	}()
-
-	var errs []error
-
-	for err = range out {
-		errs = append(errs, err)
+// writeProject writes files under dest, then prints the closing message to out.
+func writeProject(out io.Writer, dest string, files []outputFile) error {
+	if err := writeAll(dest, files); err != nil {
+		return err
 	}
 
-	return errors.Join(errs...)
+	if _, err := fmt.Fprintln(out, closingMessage); err != nil {
+		return fmt.Errorf("failed to print the closing message: %s", err.Error())
+	}
+
+	return nil
 }
 
 func (vs VersionSetter) Func(ctx context.Context) (err error) {
@@ -480,7 +510,9 @@ func setVersions(ctx context.Context, fns []setterFunc) error {
 	return errors.Join(errs...)
 }
 
+// BeforeReset sets the defaults that do not depend on parsed flags.
 func (c *GoProjectCmd) BeforeReset() error {
+	c.out = os.Stdout
 	c.VersionSetters = []VersionSetter{
 		{Registry: GitHub, Scope: "golangci", Name: "golangci-lint", Indirect: &c.GolangcilintVersion},
 		{Registry: GitHub, Scope: "satoseino", Name: "gelato", Indirect: &c.GelatoVersion},
@@ -504,19 +536,26 @@ func (c *GoProjectCmd) AfterApply() (err error) {
 	return setVersions(ctx, setterFuncs)
 }
 
-func (c *GoProjectCmd) Run() (err error) {
-	if err = writeFiles(c.rootDir, goFS, ".go", c); err != nil {
+// Run renders the Go project and writes it to the current directory.
+func (c *GoProjectCmd) Run() error {
+	files, err := renderTree(goFS, ".go", c)
+	if err != nil {
 		return err
 	}
 
-	if err = WriteToFile(c.rootDir, "go.mod", ToModFile(c.ModulePath, c.GoVersion)); err != nil {
+	goMod, err := ToModFile(c.ModulePath, c.GoVersion)
+	if err != nil {
 		return err
 	}
 
-	return nil
+	files = append(files, outputFile{path: "go.mod", contents: goMod})
+
+	return writeProject(c.out, c.rootDir, files)
 }
 
+// BeforeReset sets the defaults that do not depend on parsed flags.
 func (c *PythonProjectCmd) BeforeReset() error {
+	c.out = os.Stdout
 	c.VersionSetters = []VersionSetter{
 		{Registry: PyPI, Name: "ruff", Indirect: &c.RuffVersion},
 		{Registry: PyPI, Name: "mypy", Indirect: &c.MypyVersion},
@@ -545,28 +584,25 @@ func (c *PythonProjectCmd) AfterApply() (err error) {
 	return setVersions(ctx, setterFuncs)
 }
 
-func (c *PythonProjectCmd) Run() (err error) {
-	if err = writeFiles(c.rootDir, pythonFS, ".python", c); err != nil {
+// Run renders the Python project and writes it to the current directory.
+func (c *PythonProjectCmd) Run() error {
+	files, err := renderTree(pythonFS, ".python", c)
+	if err != nil {
 		return err
 	}
 
-	dir := filepath.Clean(filepath.Join(c.rootDir, "src", dashLower(c.ProjectName)))
-	if err = os.MkdirAll(dir, 0750); err != nil {
-		return fmt.Errorf("failed to create the 'src/%s' directory: %w", dashLower(c.ProjectName), err)
-	}
+	packageDir := path.Join("src", dashLower(c.ProjectName))
+	files = append(files,
+		outputFile{path: path.Join(packageDir, "__init__.py")},
+		outputFile{path: path.Join(packageDir, "py.typed")},
+	)
 
-	if err = touch(filepath.Join(dir, "__init__.py")); err != nil {
-		return err
-	}
-
-	if err = touch(filepath.Join(dir, "py.typed")); err != nil {
-		return err
-	}
-
-	return nil
+	return writeProject(c.out, c.rootDir, files)
 }
 
+// BeforeReset sets the defaults that do not depend on parsed flags.
 func (c *TsCdkProjectCmd) BeforeReset() error {
+	c.out = os.Stdout
 	c.VersionSetters = []VersionSetter{
 		{Registry: NPM, Name: "eslint", Indirect: &c.EslintVersion},
 		{Registry: NPM, Name: "@eslint/js", Indirect: &c.EslintJsVersion},
@@ -603,10 +639,12 @@ func (c *TsCdkProjectCmd) AfterApply() (err error) {
 	return setVersions(ctx, setterFuncs)
 }
 
-func (c *TsCdkProjectCmd) Run() (err error) {
-	if err = writeFiles(c.rootDir, tsCdkFS, ".ts.cdk", c); err != nil {
+// Run renders the TypeScript CDK project and writes it to the current directory.
+func (c *TsCdkProjectCmd) Run() error {
+	files, err := renderTree(tsCdkFS, ".ts.cdk", c)
+	if err != nil {
 		return err
 	}
 
-	return nil
+	return writeProject(c.out, c.rootDir, files)
 }
