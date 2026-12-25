@@ -10,7 +10,7 @@ exclude-path-patterns = [
 ]
 
 exclude-entropy-patterns = [
-    # {path-pattern = '', pattern = '', reason = ''},
+    {path-pattern = '^\.github/workflows/.*\.ya?ml$', pattern = 'uses: [\w.-]+/[\w./-]+@[0-9a-f]{40}( # v[0-9.]+)?$', reason = 'GitHub Actions pinned to public commit SHAs'},
 ]
 
 exclude-signatures = [

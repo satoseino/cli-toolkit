@@ -1,0 +1,7 @@
+.DS_Store
+/bin/
+/coverage.out
+/adhoc/
+/.working-docs
+.idea/
+.vscode/

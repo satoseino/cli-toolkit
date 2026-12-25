@@ -1,5 +1,7 @@
 # cli-toolkit
 
+`AGENTS.md` is a symlink to this file. Edit `CLAUDE.md`.
+
 Personal Go CLI programs, one `main` package per binary under `cmd/`. See `README.md` for what each binary does.
 
 ## CLI parsing: kong only for `cmd/toolkit`
