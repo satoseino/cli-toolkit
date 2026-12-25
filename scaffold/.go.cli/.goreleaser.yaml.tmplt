@@ -1,0 +1,58 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+version: 2
+
+project_name: {% .ProjectName %}
+
+before:
+  hooks:
+    - go mod tidy
+    - bash ./scripts/third-party-licenses.sh
+
+builds:
+  - main: ./cmd/{% .ProjectName %}
+    binary: {% .ProjectName %}
+    env:
+      - CGO_ENABLED=0
+    goos:
+      - darwin
+      - linux
+    goarch:
+      - amd64
+      - arm64
+    ldflags:
+      - -s -w -X main.version={{ .Version }}
+
+archives:
+  - formats: [tar.gz]
+    files:
+      - LICENSE*
+      - README*
+      - THIRD_PARTY_LICENSES
+      # Keeps its path inside the archive, which extra_install relies on.
+      - completions/*
+
+checksum:
+  name_template: checksums.txt
+
+# brews, not homebrew_casks: casks quarantine installed binaries, and
+# Gatekeeper blocks unsigned, un-notarized macOS builds. brews is deprecated,
+# so every release logs a warning; that is expected.
+brews:
+  - name: {% .ProjectName %}
+    repository:
+      owner: {% .HomebrewTap.Owner %}
+      name: {% .HomebrewTap.Name %}
+      token: "{{ .Env.HOMEBREW_TAP_TOKEN }}"
+    directory: Formula
+    homepage: {% .RepositoryURL %}
+    # Pre-release tags (v1.0.0-rc.1) don't update the tap.
+    skip_upload: auto
+    # Homebrew copies LICENSE and README.md into the keg on its own, but not
+    # THIRD_PARTY_LICENSES, whose notices must ship with the binary.
+    extra_install: |
+      bash_completion.install "completions/{% .ProjectName %}.bash" => "{% .ProjectName %}"
+      zsh_completion.install "completions/{% .ProjectName %}.zsh" => "_{% .ProjectName %}"
+      fish_completion.install "completions/{% .ProjectName %}.fish"
+      prefix.install "THIRD_PARTY_LICENSES"
+    test: |
+      system "#{bin}/{% .ProjectName %}", "--version"

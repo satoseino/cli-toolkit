@@ -20,6 +20,12 @@ Alternatively, install each binary with `go install`, as shown below. This doesn
   go install github.com/satoseino/cli-toolkit/cmd/toolkit@latest
   ```
 
+  For a Go project that is a CLI program, `--cli` and `--homebrew-tap` (always used together) add a GoReleaser and Homebrew release setup, plus conventions for [kong](https://github.com/alecthomas/kong) commands and shell completions:
+
+  ```bash
+  toolkit start-go-project --cli --homebrew-tap me/homebrew-tap github.com/me/tool
+  ```
+
 - `toolkit-assume-role` performs the AWS CLI credential process.
   It prompts for the MFA code on the terminal itself (`/dev/tty`, or the console on Windows), so it needs an interactive terminal.
 

@@ -9,8 +9,9 @@ _toolkit_complete() {
         return 0
     fi
 
-    # Every scaffold flag takes a free-text value, and so does the
-    # positional argument, so only flag names are ever completed.
+    # Every scaffold flag except --cli takes a free-text value, and the
+    # positional argument is free text too, so only flag names are ever
+    # completed.
     local flags
     case "${COMP_WORDS[1]}" in
         start-ts-cdk-project)
@@ -20,7 +21,7 @@ _toolkit_complete() {
             flags="-h --help --description --gelato-version --shell-cmd-on-change-version --ruff-version --mypy-version --pytest-version --pytest-mock-version --pytest-cov-version --python-version --timeout-seconds"
             ;;
         start-go-project)
-            flags="-h --help --go-version --golangci-lint-version --gelato-version --timeout-seconds"
+            flags="-h --help --go-version --golangci-lint-version --gelato-version --homebrew-tap --timeout-seconds --cli"
             ;;
         *)
             return 0
@@ -28,9 +29,10 @@ _toolkit_complete() {
     esac
 
     # No completion for the value of a flag, given as "--flag value" or
-    # "--flag=value" (bash splits the latter at "=").
+    # "--flag=value" (bash splits the latter at "="). The first branch lists
+    # the flags that take no value.
     case "$prev" in
-        -h|--help)
+        -h|--help|--cli)
             ;;
         --*|=)
             return 0
