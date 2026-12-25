@@ -78,6 +78,8 @@ linters:
               desc: This web framework doesn't fully support the http.Handler interface.
     errcheck:
       check-type-assertions: true
+    exhaustive:
+      default-signifies-exhaustive: true
     govet:
       enable-all: true
     nolintlint:
@@ -98,7 +100,7 @@ linters:
       - adhoc/
 
 issues:
-  max-issues-per-linter: 0      
+  max-issues-per-linter: 0
   max-same-issues: 0
 formatters:
   enable:
@@ -110,4 +112,3 @@ formatters:
         - standard
         - default
         - localmodule
-    

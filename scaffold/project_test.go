@@ -185,16 +185,31 @@ func TestProjects(t *testing.T) {
 			assert.True(t, strings.HasPrefix(hook.Id, "golangci-lint-"))
 		}
 
-		files := []string{".golangci.yaml", "Makefile", "gelato.toml"}
+		files := []string{".gitignore", ".golangci.yaml", "Makefile", "gelato.toml"}
 		for _, name := range files {
 			contents, err = os.ReadFile(filepath.Clean(filepath.Join(tempDir, name)))
 			require.NoError(t, err)
 
-			contents1, err := os.ReadFile(filepath.Clean(filepath.Join(".go", name+tmpltExt)))
-			require.NoError(t, err)
+			contents1, readErr := os.ReadFile(filepath.Clean(filepath.Join(".go", name+tmpltExt)))
+			require.NoError(t, readErr)
 
 			assert.Equal(t, contents1, contents)
 		}
+
+		contents, err = os.ReadFile(filepath.Clean(filepath.Join(tempDir, "CLAUDE.md")))
+		require.NoError(t, err)
+
+		assert.True(t, strings.HasPrefix(string(contents), "# module-path\n"))
+		assert.NotContains(t, string(contents), "{%")
+
+		linkTarget, err := os.Readlink(filepath.Join(tempDir, "AGENTS.md"))
+		require.NoError(t, err)
+		assert.Equal(t, "CLAUDE.md", linkTarget)
+
+		contents, err = os.ReadFile(filepath.Clean(filepath.Join(tempDir, "Makefile")))
+		require.NoError(t, err)
+
+		assert.NotRegexp(t, `(?m)^gelato:`, string(contents), "agents and users should leave the scanner to the git hook")
 
 		assertRefusesToOverwrite(t, &cmd, &out, tempDir)
 	})
@@ -516,6 +531,27 @@ func snapshot(t *testing.T, dir string) map[string]string {
 	require.NoError(t, err)
 
 	return found
+}
+
+func TestGoProjectName(t *testing.T) {
+	testCases := []struct {
+		name       string
+		modulePath string
+		expected   string
+	}{
+		{name: "plain name", modulePath: "tool", expected: "tool"},
+		{name: "GitHub path", modulePath: "github.com/a/tool", expected: "tool"},
+		{name: "major-version suffix", modulePath: "github.com/a/tool/v2", expected: "tool"},
+		{name: "invalid major-version suffix", modulePath: "github.com/a/tool/v1", expected: "v1"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			cmd := GoProjectCmd{ModulePath: tc.modulePath}
+
+			assert.Equal(t, tc.expected, cmd.ProjectName())
+		})
+	}
 }
 
 func TestRenderTree(t *testing.T) {

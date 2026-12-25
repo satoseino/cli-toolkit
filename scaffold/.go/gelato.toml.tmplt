@@ -9,6 +9,10 @@ exclude-path-patterns = [
     {path-pattern = 'gelato\.toml$', reason = 'gelato config file'},
 ]
 
+exclude-entropy-patterns = [
+    {path-pattern = '^\.github/workflows/.*\.ya?ml$', pattern = 'uses: [\w.-]+/[\w./-]+@[0-9a-f]{40}( # v[0-9.]+)?$', reason = 'GitHub Actions pinned to public commit SHAs'},
+]
+
 exclude-signatures = [
     # {signature = "hash value", reason = "false positive of high entropy in <***>"},
 ]

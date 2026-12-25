@@ -1,0 +1,44 @@
+# {% .ProjectName %}
+
+`AGENTS.md` is a symlink to this file. Edit `CLAUDE.md`.
+
+## Package layout and naming
+
+- No Go package folders that exist purely for organization. Every top-level package owns real behavior. Use `internal/` only to keep an implementation detail out of the public API. This doesn't constrain non-Go asset directories such as `scripts/`.
+- Exported names read naturally with their package qualifier and don't stutter (`scan.Issue`, not `scan.ScanIssue`). Read a new name back as `pkg.TypeName` before committing to it.
+
+## Composition and interfaces
+
+- Favor composition and small dedicated types for concerns that carry their own complexity or get reused elsewhere, rather than inlining everything into the type that uses them.
+- Method count on an orchestrating type is not itself a smell. Judge by interface depth instead (Ousterhout's "deep module": a simple external interface hiding non-trivial implementation). Extract a new type when private helpers start spanning *unrelated* responsibilities, not just because there are many of them.
+- Define interfaces at the consumer for DI and testability, not in the producer's package.
+- Inject anything a test needs to swap out as an interface-typed or func-typed struct field, not a package-level var.
+
+## Config and logging
+
+- Validate and resolve config when it is loaded. Fail loudly with an error that names the offending key; don't silently coerce or ignore a value.
+- Never log secrets, tokens or personal data.
+
+## Testing strategy
+
+- Start every feature with end-to-end test cases before smaller unit tests. Drive the real entry point against real local dependencies (an `httptest.Server`, a temp filesystem), with hand-written stubs (not generated mocks) for the few things that must be faked.
+- Prefer `testdata/` fixture files over inline literals for inputs and expected outputs.
+- Once an end-to-end baseline exists, add targeted cases for each later change rather than re-deriving the whole flow.
+- For functional code with few side effects (input in, output out), use comprehensive table-driven and/or testdata-driven coverage.
+- Cover happy paths thoroughly, but don't chase a coverage percentage. Don't add production abstractions (interfaces, func-typed fields) solely so a test can force a rarely hit error branch. Test-only stubs of seams that already exist for other reasons (e.g. an `io.Writer` destination) are fine when the behavior they pin down is worth keeping, such as an error-message format.
+
+## Local dev tooling (required)
+
+- Run `pre-commit install -t pre-commit` once per clone.
+- Use the `Makefile` targets rather than calling `go test` / `golangci-lint` directly. `make all` (test + lint) is the default target and the bar for a change being done. `make fmt` auto-fixes formatting and import grouping.
+- `golangci-lint` must pass. Suppress a false positive case by case in `.golangci.yaml` under `linters.exclusions.rules`, scoped to the specific `path` and `text`, with a comment explaining why. Never use a blanket `//nolint` or disable a linter. Exception: `govet`'s `fieldalignment` diagnostic encodes struct-specific byte counts, so it can't be pinned to a stable `text:` regex. Suppress it with an inline, linter-scoped `//nolint:govet // fieldalignment: ...` comment on the struct instead, explaining why the field order is intentional.
+- [`gelato`](https://github.com/satoseino/gelato) does secret scanning, configured in `gelato.toml`. Exclude false positives there, not by skipping the hook.
+- Coding agents: never invoke the secret scanner yourself (`make lint-all`, a raw `pre-commit run ... gelato`, or `gelato scan`). It floods context for no benefit, and the git hook already enforces it.
+
+## Error handling
+
+Use `fmt.Errorf("...: %s", err.Error())` for context-only wrapping. This is the default. Use `%w` conservatively, because wrapping with `%w` makes that error part of the package's public interface. Reach for it when callers need to tell *what kind* of failure occurred, not just *whether* one did: define an exported `Err*` sentinel and wrap it with `%w`. If the underlying cause is a sentinel from another package, don't propagate it directly. Handle it or wrap your own `Err*` around it, so callers checking `errors.Is` don't break when the dependency changes. Don't mint a sentinel for every fallible call, only for failure modes a caller would plausibly branch on.
+
+## Doc comments
+
+All new or changed exported identifiers require godoc-style comments.

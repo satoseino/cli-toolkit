@@ -20,6 +20,7 @@ import (
 	"time"
 
 	"golang.org/x/mod/modfile"
+	"golang.org/x/mod/module"
 
 	"github.com/satoseino/cli-toolkit/jsonstream"
 )
@@ -30,7 +31,7 @@ type (
 		out                 io.Writer
 		rootDir             string
 		ModulePath          string          `arg:"" required:"" name:"ModulePath" help:"Module path for the project."`
-		GoVersion           string          `name:"go-version" default:"1.24.1" help:"Will appear in go.mod and GitHub Actions workflow."`
+		GoVersion           string          `name:"go-version" default:"1.26.0" help:"Will appear in go.mod and GitHub Actions workflow."`
 		GolangcilintVersion SemVer          `name:"golangci-lint-version" default:"LATEST" help:"Version of golangci-lint, a pre-commit hook."`
 		GelatoVersion       SemVer          `name:"gelato-version" default:"LATEST" help:"Version of gelato, a pre-commit hook. Must be 0.2.1 or later."`
 		VersionSetters      []VersionSetter `kong:"-"`
@@ -534,6 +535,17 @@ func (c *GoProjectCmd) AfterApply() (err error) {
 	defer cancelFunc()
 
 	return setVersions(ctx, setterFuncs)
+}
+
+// ProjectName returns the last element of the module path, ignoring a
+// major-version suffix such as /v2.
+func (c *GoProjectCmd) ProjectName() string {
+	prefix, _, ok := module.SplitPathVersion(c.ModulePath)
+	if !ok {
+		prefix = c.ModulePath
+	}
+
+	return path.Base(prefix)
 }
 
 // Run renders the Go project and writes it to the current directory.
