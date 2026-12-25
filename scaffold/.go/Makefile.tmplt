@@ -1,5 +1,14 @@
 .DEFAULT_GOAL := all
 
+{% if .CLI -%}
+CLI_OUTPUT ?= bin/{% .ProjectName %}
+
+# CGO_ENABLED=0 matches the release build in .goreleaser.yaml.
+build:
+	@CGO_ENABLED=0 go build -o "$(CLI_OUTPUT)" ./cmd/{% .ProjectName %}
+.PHONY: build
+
+{% end -%}
 test:
 	@go test -race ./...
 .PHONY: test

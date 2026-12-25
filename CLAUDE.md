@@ -31,12 +31,13 @@ To pin a new tool in a scaffold, add four things:
 
 ## Scaffold templates
 
-- Templates live in the dot-prefixed `scaffold/.go/`, `scaffold/.python/` and `scaffold/.ts.cdk/` trees and are embedded with `//go:embed "all:..."`. Each file must end in `.tmplt`, which is stripped on output. They use `{% %}` delimiters, not `{{ }}`, so GitHub Actions `${{ }}` expressions pass through untouched. The data passed in is the command struct itself (e.g. `{% .GolangcilintVersion %}`), plus the `DashLower` func.
+- Templates live in the dot-prefixed `scaffold/.go/`, `scaffold/.go.cli/`, `scaffold/.python/` and `scaffold/.ts.cdk/` trees and are embedded with `//go:embed "all:..."`. Each file must end in `.tmplt`, which is stripped on output. They use `{% %}` delimiters, not `{{ }}`, so GitHub Actions `${{ }}` expressions pass through untouched. The data passed in is the command struct itself (e.g. `{% .GolangcilintVersion %}`), plus the `DashLower` func.
 - A new file in a tree is picked up automatically, with no registration needed. Same-named files in different directories of a tree are fine.
 - `AGENTS.md` is created automatically as a symlink next to any rendered `CLAUDE.md`. Don't add it to a tree.
 - A command builds its complete output list and writes it with one `writeAll` call, which refuses to run if any target exists. Files produced in code (e.g. `go.mod`) belong in that list, so the conflict check covers them.
 - Templates carry no `TODO` placeholders. The closing message (`closingMessage`) covers what's left for the user.
 - `scaffold/.go/` is a lighter copy of this repo's own `.golangci.yaml`, `Makefile` and `.pre-commit-config.yaml`. When you change shared lint or tooling policy here, check whether the template should get the same change. Repo-specific exclusion rules stay out of it.
+- `scaffold/.go.cli/` is rendered on top of `scaffold/.go/`, only with `start-go-project --cli`. It holds whole files. CLI-only parts of a shared file go in an `{% if .CLI %}` block in `scaffold/.go/`, with trim markers so that output without `--cli` doesn't change. It mirrors this repo's `.goreleaser.yaml`, `.github/workflows/release.yaml` and `scripts/third-party-licenses.sh`: when you change release tooling here, make the same change there if it is generic.
 
 ## Credentials (`toolkit-assume-role`)
 

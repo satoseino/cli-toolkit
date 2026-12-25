@@ -34,8 +34,10 @@ type (
 		GoVersion           string          `name:"go-version" default:"1.26.0" help:"Will appear in go.mod and GitHub Actions workflow."`
 		GolangcilintVersion SemVer          `name:"golangci-lint-version" default:"LATEST" help:"Version of golangci-lint, a pre-commit hook."`
 		GelatoVersion       SemVer          `name:"gelato-version" default:"LATEST" help:"Version of gelato, a pre-commit hook. Must be 0.2.1 or later."`
+		HomebrewTap         HomebrewTap     `name:"homebrew-tap" and:"cli" help:"Homebrew tap that releases update, in the owner/repo format. Needs --cli."`
 		VersionSetters      []VersionSetter `kong:"-"`
 		TimeoutSeconds      int             `name:"timeout-seconds" default:"10" help:"Timeout scaffolding after this many seconds."`
+		CLI                 bool            `name:"cli" and:"cli" help:"Add release tooling and conventions for a CLI program. Needs --homebrew-tap."`
 	}
 
 	// PythonProjectCmd scaffolds a Python project in the current directory.
@@ -98,6 +100,12 @@ type (
 		Minor string
 	}
 
+	// HomebrewTap is the GitHub repository of a Homebrew tap.
+	HomebrewTap struct {
+		Owner string
+		Name  string
+	}
+
 	SemVer struct {
 		major  string
 		minor  string
@@ -134,6 +142,10 @@ GitHub Actions are referenced by version; pin them to commit SHAs if you want.`
 var (
 	//go:embed "all:.go/*"
 	goFS embed.FS
+
+	// goCLIFS is rendered on top of goFS for CLI projects.
+	//go:embed "all:.go.cli/*"
+	goCLIFS embed.FS
 
 	//go:embed "all:.ts.cdk/*"
 	tsCdkFS embed.FS
@@ -188,6 +200,21 @@ func (nv *NodejsVersion) UnmarshalText(text []byte) error {
 
 func (nv *NodejsVersion) String() string {
 	return nv.Major + "." + nv.Minor
+}
+
+// UnmarshalText accepts only the owner/repo format.
+func (ht *HomebrewTap) UnmarshalText(text []byte) error {
+	regex := regexp.MustCompile(`^([\w-]+)/([\w.-]+)$`)
+
+	m := regex.FindStringSubmatch(string(text))
+	if len(m) == 0 {
+		return fmt.Errorf(`%q is not of the owner/repo format`, string(text))
+	}
+
+	ht.Owner = m[1]
+	ht.Name = m[2]
+
+	return nil
 }
 
 func (sv *SemVer) String() string {
@@ -540,12 +567,22 @@ func (c *GoProjectCmd) AfterApply() (err error) {
 // ProjectName returns the last element of the module path, ignoring a
 // major-version suffix such as /v2.
 func (c *GoProjectCmd) ProjectName() string {
+	return path.Base(c.unversionedModulePath())
+}
+
+// RepositoryURL returns the https URL of the module path, ignoring a
+// major-version suffix such as /v2.
+func (c *GoProjectCmd) RepositoryURL() string {
+	return "https://" + c.unversionedModulePath()
+}
+
+func (c *GoProjectCmd) unversionedModulePath() string {
 	prefix, _, ok := module.SplitPathVersion(c.ModulePath)
 	if !ok {
-		prefix = c.ModulePath
+		return c.ModulePath
 	}
 
-	return path.Base(prefix)
+	return prefix
 }
 
 // Run renders the Go project and writes it to the current directory.
@@ -553,6 +590,15 @@ func (c *GoProjectCmd) Run() error {
 	files, err := renderTree(goFS, ".go", c)
 	if err != nil {
 		return err
+	}
+
+	if c.CLI {
+		cliFiles, cliErr := renderTree(goCLIFS, ".go.cli", c)
+		if cliErr != nil {
+			return cliErr
+		}
+
+		files = append(files, cliFiles...)
 	}
 
 	goMod, err := ToModFile(c.ModulePath, c.GoVersion)

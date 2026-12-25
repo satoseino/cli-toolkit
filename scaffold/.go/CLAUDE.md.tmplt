@@ -2,6 +2,20 @@
 
 `AGENTS.md` is a symlink to this file. Edit `CLAUDE.md`.
 
+{% if .CLI -%}
+## Commands (kong)
+
+Command structs use `github.com/alecthomas/kong`, which drives them through a three-phase DI lifecycle:
+
+1. **`BeforeReset`**: set defaults that don't depend on parsed flags.
+2. **`AfterApply`**: derive fields that depend on parsed flags or on data loaded at startup (e.g. config).
+3. **`Run`**: assumes all dependencies are already set. If a dependency needs something only known at `Run` time, resolve it as the first step of `Run`.
+
+To add a subcommand, define the command type in the package that owns its behavior and register it as a field with a `cmd:"" name:"<subcommand-name>" help:"..."` tag on the `cli` struct in `cmd/{% .ProjectName %}/main.go`.
+
+Shell completions live in `completions/{% .ProjectName %}.{bash,zsh,fish}`. They are hand-written, not generated, and hard-code every subcommand and flag name. Any change to the CLI surface (a subcommand or flag added, renamed or removed) must update all three scripts in the same change. The Homebrew formula installs them, so they must exist before the first release.
+
+{% end -%}
 ## Package layout and naming
 
 - No Go package folders that exist purely for organization. Every top-level package owns real behavior. Use `internal/` only to keep an implementation detail out of the public API. This doesn't constrain non-Go asset directories such as `scripts/`.
@@ -42,3 +56,11 @@ Use `fmt.Errorf("...: %s", err.Error())` for context-only wrapping. This is the 
 ## Doc comments
 
 All new or changed exported identifiers require godoc-style comments.
+{% if .CLI %}
+## Release and distribution (GoReleaser / Homebrew)
+
+- A `v*` tag runs `.github/workflows/release.yaml`, which runs GoReleaser and updates the formula in `{% .HomebrewTap.Owner %}/{% .HomebrewTap.Name %}`. `scripts/third-party-licenses.sh` collects the dependency licenses that must ship with the binary.
+- `--version` prints the `version` variable of package `main`, which the release build sets with `-X main.version=...`.
+- The tap token is the `HOMEBREW_TAP_TOKEN` repository secret, a fine-grained PAT limited to Contents read/write on the tap. When it expires, releases still publish, but the tap update fails.
+- Use GoReleaser's legacy `brews:` config, not `homebrew_casks:`. Casks quarantine installed binaries, and Gatekeeper blocks quarantined unsigned ones, while formulae install unquarantined. Revisit only after adopting Apple code signing and notarization, or if GoReleaser removes `brews:`. GoReleaser v3 does, so `goreleaser-action` stays pinned to `version: "~> v2"`.
+{% end -%}

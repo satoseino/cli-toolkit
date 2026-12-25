@@ -1,5 +1,5 @@
-# Every scaffold flag and positional argument is free text, so nothing
-# completes values or files.
+# Every positional argument and scaffold flag value is free text (--cli takes no
+# value), so nothing completes values or files.
 complete -c toolkit -f
 
 # Root command: subcommands and global flags.
@@ -47,6 +47,8 @@ complete -c toolkit -n '__fish_seen_subcommand_from start-go-project' -s h -l he
 complete -c toolkit -n '__fish_seen_subcommand_from start-go-project' -l go-version -r -d 'Will appear in go.mod and GitHub Actions workflow.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-go-project' -l golangci-lint-version -r -d 'Version of golangci-lint, a pre-commit hook.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-go-project' -l gelato-version -r -d 'Version of gelato, a pre-commit hook. Must be 0.2.1 or later.'
+complete -c toolkit -n '__fish_seen_subcommand_from start-go-project' -l homebrew-tap -r -d 'Homebrew tap that releases update, in the owner/repo format. Needs --cli.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-go-project' -l timeout-seconds -r -d 'Timeout scaffolding after this many seconds.'
+complete -c toolkit -n '__fish_seen_subcommand_from start-go-project' -l cli -d 'Add release tooling and conventions for a CLI program. Needs --homebrew-tap.'
 
 # vim: set ft=fish :

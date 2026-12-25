@@ -1,5 +1,9 @@
 .DS_Store
 /bin/
+{% if .CLI -%}
+/dist/
+/THIRD_PARTY_LICENSES
+{% end -%}
 /coverage.out
 /adhoc/
 /.working-docs

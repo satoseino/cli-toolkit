@@ -45,7 +45,9 @@ _toolkit_start_go_project() {
         '--go-version[Will appear in go.mod and GitHub Actions workflow.]:value: ' \
         '--golangci-lint-version[Version of golangci-lint, a pre-commit hook.]:value: ' \
         '--gelato-version[Version of gelato, a pre-commit hook. Must be 0.2.1 or later.]:value: ' \
+        '--homebrew-tap[Homebrew tap that releases update, in the owner/repo format. Needs --cli.]:value: ' \
         '--timeout-seconds[Timeout scaffolding after this many seconds.]:value: ' \
+        '--cli[Add release tooling and conventions for a CLI program. Needs --homebrew-tap.]' \
         '1:module path: '
 }
 

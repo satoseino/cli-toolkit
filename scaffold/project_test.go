@@ -18,6 +18,7 @@ import (
 	"text/template"
 
 	"github.com/BurntSushi/toml"
+	"github.com/alecthomas/kong"
 	"github.com/goccy/go-yaml"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
@@ -45,6 +46,24 @@ type (
 				Id string `yaml:"id"`
 			} `yaml:"hooks"`
 		} `yaml:"repos"`
+	}
+
+	GoReleaserConfig struct {
+		ProjectName string `yaml:"project_name"`
+		Builds      []struct {
+			Main    string   `yaml:"main"`
+			Binary  string   `yaml:"binary"`
+			Ldflags []string `yaml:"ldflags"`
+		} `yaml:"builds"`
+		Brews []struct {
+			Repository struct {
+				Owner string `yaml:"owner"`
+				Name  string `yaml:"name"`
+				Token string `yaml:"token"`
+			} `yaml:"repository"`
+			Name     string `yaml:"name"`
+			Homepage string `yaml:"homepage"`
+		} `yaml:"brews"`
 	}
 
 	PyProjectToml struct {
@@ -185,7 +204,7 @@ func TestProjects(t *testing.T) {
 			assert.True(t, strings.HasPrefix(hook.Id, "golangci-lint-"))
 		}
 
-		files := []string{".gitignore", ".golangci.yaml", "Makefile", "gelato.toml"}
+		files := []string{".golangci.yaml", "gelato.toml"}
 		for _, name := range files {
 			contents, err = os.ReadFile(filepath.Clean(filepath.Join(tempDir, name)))
 			require.NoError(t, err)
@@ -201,6 +220,10 @@ func TestProjects(t *testing.T) {
 
 		assert.True(t, strings.HasPrefix(string(contents), "# module-path\n"))
 		assert.NotContains(t, string(contents), "{%")
+		assert.Contains(t, string(contents), "Edit `CLAUDE.md`.\n\n## Package layout and naming\n")
+		assert.NotContains(t, string(contents), "## Commands (kong)")
+		assert.NotContains(t, string(contents), "## Release and distribution")
+		assert.True(t, strings.HasSuffix(string(contents), "godoc-style comments.\n"))
 
 		linkTarget, err := os.Readlink(filepath.Join(tempDir, "AGENTS.md"))
 		require.NoError(t, err)
@@ -210,6 +233,93 @@ func TestProjects(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.NotRegexp(t, `(?m)^gelato:`, string(contents), "agents and users should leave the scanner to the git hook")
+		assert.True(t, strings.HasPrefix(string(contents), ".DEFAULT_GOAL := all\n\ntest:\n"))
+		assert.True(t, strings.HasSuffix(string(contents), "all: test lint\n.PHONY: all\n"))
+		assert.NotContains(t, string(contents), "build")
+
+		contents, err = os.ReadFile(filepath.Clean(filepath.Join(tempDir, ".gitignore")))
+		require.NoError(t, err)
+
+		assert.Equal(t, ".DS_Store\n/bin/\n/coverage.out\n/adhoc/\n/.working-docs\n.idea/\n.vscode/\n", string(contents))
+
+		assert.NoFileExists(t, filepath.Join(tempDir, ".goreleaser.yaml"))
+		assert.NoFileExists(t, filepath.Join(tempDir, ".github", "workflows", "release.yaml"))
+		assert.NoDirExists(t, filepath.Join(tempDir, "scripts"))
+
+		assertRefusesToOverwrite(t, &cmd, &out, tempDir)
+	})
+
+	t.Run("GoCLIProject", func(t *testing.T) {
+		tempDir := t.TempDir()
+
+		original := githubAPIURLPrefix
+		githubAPIURLPrefix = ts.URL
+
+		defer func() { githubAPIURLPrefix = original }()
+
+		cmd := GoProjectCmd{
+			ModulePath:     "github.com/me/tool/v2",
+			GoVersion:      "1.24.5",
+			CLI:            true,
+			HomebrewTap:    HomebrewTap{Owner: "acme", Name: "homebrew-tap"},
+			TimeoutSeconds: 5,
+		}
+
+		require.NoError(t, cmd.BeforeReset())
+		require.NoError(t, cmd.AfterApply())
+
+		var out bytes.Buffer
+
+		cmd.rootDir = tempDir
+		cmd.out = &out
+
+		require.NoError(t, cmd.Run())
+		assert.Equal(t, closingMessage+"\n", out.String())
+
+		files := snapshot(t, tempDir)
+
+		for name, contents := range files {
+			assert.NotContains(t, contents, "{%", name)
+		}
+
+		var goReleaser GoReleaserConfig
+
+		require.NoError(t, yaml.Unmarshal([]byte(files[".goreleaser.yaml"]), &goReleaser))
+
+		assert.Equal(t, "tool", goReleaser.ProjectName)
+		require.Len(t, goReleaser.Builds, 1)
+		assert.Equal(t, "./cmd/tool", goReleaser.Builds[0].Main)
+		assert.Equal(t, "tool", goReleaser.Builds[0].Binary)
+		assert.Equal(t, []string{"-s -w -X main.version={{ .Version }}"}, goReleaser.Builds[0].Ldflags)
+		require.Len(t, goReleaser.Brews, 1)
+		assert.Equal(t, "tool", goReleaser.Brews[0].Name)
+		assert.Equal(t, "acme", goReleaser.Brews[0].Repository.Owner)
+		assert.Equal(t, "homebrew-tap", goReleaser.Brews[0].Repository.Name)
+		assert.Equal(t, "{{ .Env.HOMEBREW_TAP_TOKEN }}", goReleaser.Brews[0].Repository.Token)
+		assert.Equal(t, "https://github.com/me/tool", goReleaser.Brews[0].Homepage)
+
+		var workflow Workflow
+
+		require.Contains(t, files, ".github/workflows/release.yaml")
+		require.NoError(t, yaml.Unmarshal([]byte(files[".github/workflows/release.yaml"]), &workflow))
+
+		steps := workflow.Jobs["release"].Steps
+		require.Len(t, steps, 3)
+		assert.Equal(t, "^"+cmd.GoVersion, steps[1].With["go-version"])
+		assert.Equal(t, "~> v2", steps[2].With["version"], "GoReleaser v3 drops brews")
+		assert.Equal(t, "${{ secrets.HOMEBREW_TAP_TOKEN }}", steps[2].Env["HOMEBREW_TAP_TOKEN"])
+
+		require.Contains(t, files, "scripts/third-party-licenses.sh")
+		assert.Contains(t, files["scripts/third-party-licenses.sh"], "\t./cmd/tool\n")
+
+		assert.Contains(t, files["CLAUDE.md"], "Edit `CLAUDE.md`.\n\n## Commands (kong)\n")
+		assert.Contains(t, files["CLAUDE.md"], "before the first release.\n\n## Package layout and naming\n")
+		assert.Contains(t, files["CLAUDE.md"], "godoc-style comments.\n\n## Release and distribution (GoReleaser / Homebrew)\n")
+		assert.Contains(t, files["CLAUDE.md"], "`acme/homebrew-tap`")
+
+		assert.Contains(t, files["Makefile"], "CLI_OUTPUT ?= bin/tool\n")
+		assert.Contains(t, files["Makefile"], "\nbuild:\n\t@CGO_ENABLED=0 go build -o \"$(CLI_OUTPUT)\" ./cmd/tool\n.PHONY: build\n\ntest:\n")
+		assert.Contains(t, files[".gitignore"], "/bin/\n/dist/\n/THIRD_PARTY_LICENSES\n/coverage.out\n")
 
 		assertRefusesToOverwrite(t, &cmd, &out, tempDir)
 	})
@@ -550,6 +660,82 @@ func TestGoProjectName(t *testing.T) {
 			cmd := GoProjectCmd{ModulePath: tc.modulePath}
 
 			assert.Equal(t, tc.expected, cmd.ProjectName())
+		})
+	}
+}
+
+func TestGoProjectRepositoryURL(t *testing.T) {
+	testCases := []struct {
+		name       string
+		modulePath string
+		expected   string
+	}{
+		{name: "GitHub path", modulePath: "github.com/a/tool", expected: "https://github.com/a/tool"},
+		{name: "major-version suffix", modulePath: "github.com/a/tool/v2", expected: "https://github.com/a/tool"},
+		{name: "invalid major-version suffix", modulePath: "github.com/a/tool/v1", expected: "https://github.com/a/tool/v1"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			cmd := GoProjectCmd{ModulePath: tc.modulePath}
+
+			assert.Equal(t, tc.expected, cmd.RepositoryURL())
+		})
+	}
+}
+
+func TestHomebrewTapUnmarshalText(t *testing.T) {
+	testCases := []struct {
+		name     string
+		text     string
+		expected HomebrewTap
+		wantErr  bool
+	}{
+		{name: "valid", text: "me/homebrew-tap", expected: HomebrewTap{Owner: "me", Name: "homebrew-tap"}},
+		{name: "no slash", text: "homebrew-tap", wantErr: true},
+		{name: "two slashes", text: "github.com/me/homebrew-tap", wantErr: true},
+		{name: "empty owner", text: "/homebrew-tap", wantErr: true},
+		{name: "empty repo", text: "me/", wantErr: true},
+		{name: "whitespace", text: "me/homebrew tap", wantErr: true},
+		{name: "empty", text: "", wantErr: true},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var tap HomebrewTap
+
+			err := tap.UnmarshalText([]byte(tc.text))
+			if tc.wantErr {
+				require.ErrorContains(t, err, "owner/repo")
+			} else {
+				require.NoError(t, err)
+			}
+
+			assert.Equal(t, tc.expected, tap)
+		})
+	}
+}
+
+// TestGoProjectCLIFlags covers only rejected flags: kong validates before it
+// calls AfterApply, so no case reaches the network.
+func TestGoProjectCLIFlags(t *testing.T) {
+	testCases := []struct {
+		name     string
+		expected string
+		args     []string
+	}{
+		{name: "--cli alone", args: []string{"--cli"}, expected: "--homebrew-tap"},
+		{name: "--homebrew-tap alone", args: []string{"--homebrew-tap", "a/b"}, expected: "--cli"},
+		{name: "malformed tap", args: []string{"--cli", "--homebrew-tap", "tap"}, expected: "owner/repo"},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			parser, err := kong.New(&GoProjectCmd{})
+			require.NoError(t, err)
+
+			_, err = parser.Parse(append(tc.args, "github.com/me/tool"))
+			require.ErrorContains(t, err, tc.expected)
 		})
 	}
 }
