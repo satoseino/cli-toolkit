@@ -5,6 +5,28 @@ repos:
       - id: ruff-check
       - id: ruff-format
 
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v{% .PreCommitHooksVersion %}
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: check-yaml
+      - id: check-added-large-files
+        args: [--maxkb=1000]
+      - id: check-merge-conflict
+      - id: detect-private-key
+
+  # mypy imports our dependencies, so it runs in the project environment instead of an isolated one.
+  - repo: local
+    hooks:
+      - id: mypy
+        name: mypy
+        entry: uv run mypy
+        language: system
+        types_or: [python, pyi]
+        pass_filenames: false
+        require_serial: true
+
   - repo: https://github.com/satoseino/shell-cmd-on-change
     rev: "{% .ShellCmdOnChangeVersion %}"
     hooks:

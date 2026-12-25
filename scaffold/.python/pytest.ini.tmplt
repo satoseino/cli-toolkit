@@ -1,0 +1,9 @@
+[pytest]
+testpaths = tests
+addopts = -q --strict-markers --strict-config
+asyncio_mode = auto
+asyncio_default_fixture_loop_scope = function
+# Warnings fail the run, including coroutines that were never awaited.
+# Ignore a third-party warning by message and module, with a comment saying why.
+filterwarnings =
+    error

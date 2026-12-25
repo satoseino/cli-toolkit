@@ -37,8 +37,11 @@ complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l she
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l ruff-version -r -d 'Version of ruff, a linting dependency.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l mypy-version -r -d 'Version of mypy, a linting dependency.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l pytest-version -r -d 'Version of pytest, a test dependency.'
-complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l pytest-mock-version -r -d 'Version of pytest-mock, a test dependency.'
+complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l pytest-asyncio-version -r -d 'Version of pytest-asyncio, a test dependency.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l pytest-cov-version -r -d 'Version of pytest-cov, a test dependency.'
+complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l poethepoet-version -r -d 'Version of poethepoet, a dev dependency.'
+complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l pre-commit-version -r -d 'Version of pre-commit, a dev dependency.'
+complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l pre-commit-hooks-version -r -d 'Version of pre-commit-hooks, a set of pre-commit hooks.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l python-version -r -d 'Python 3 interpreter version. Only accept major and minor version, i.e. the 3.Y format.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-python-project' -l timeout-seconds -r -d 'Timeout scaffolding after this many seconds.'
 

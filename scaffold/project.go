@@ -51,8 +51,11 @@ type (
 		RuffVersion             SemVer          `name:"ruff-version" default:"LATEST" help:"Version of ruff, a linting dependency."`
 		MypyVersion             SemVer          `name:"mypy-version" default:"LATEST" help:"Version of mypy, a linting dependency."`
 		PytestVersion           SemVer          `name:"pytest-version" default:"LATEST" help:"Version of pytest, a test dependency."`
-		PytestMockVersion       SemVer          `name:"pytest-mock-version" default:"LATEST" help:"Version of pytest-mock, a test dependency."`
+		PytestAsyncioVersion    SemVer          `name:"pytest-asyncio-version" default:"LATEST" help:"Version of pytest-asyncio, a test dependency."`
 		PytestCovVersion        SemVer          `name:"pytest-cov-version" default:"LATEST" help:"Version of pytest-cov, a test dependency."`
+		PoethepoetVersion       SemVer          `name:"poethepoet-version" default:"LATEST" help:"Version of poethepoet, a dev dependency."`
+		PreCommitVersion        SemVer          `name:"pre-commit-version" default:"LATEST" help:"Version of pre-commit, a dev dependency."`
+		PreCommitHooksVersion   SemVer          `name:"pre-commit-hooks-version" default:"LATEST" help:"Version of pre-commit-hooks, a set of pre-commit hooks."`
 		PythonVersion           PythonVersion   `name:"python-version" required:"" help:"Python 3 interpreter version. Only accept major and minor version, i.e. the 3.Y format."`
 		VersionSetters          []VersionSetter `kong:"-"`
 		TimeoutSeconds          int             `name:"timeout-seconds" default:"10" help:"Timeout scaffolding after this many seconds."`
@@ -625,8 +628,11 @@ func (c *PythonProjectCmd) BeforeReset() error {
 		{Registry: PyPI, Name: "ruff", Indirect: &c.RuffVersion},
 		{Registry: PyPI, Name: "mypy", Indirect: &c.MypyVersion},
 		{Registry: PyPI, Name: "pytest", Indirect: &c.PytestVersion},
-		{Registry: PyPI, Name: "pytest-mock", Indirect: &c.PytestMockVersion},
+		{Registry: PyPI, Name: "pytest-asyncio", Indirect: &c.PytestAsyncioVersion},
 		{Registry: PyPI, Name: "pytest-cov", Indirect: &c.PytestCovVersion},
+		{Registry: PyPI, Name: "poethepoet", Indirect: &c.PoethepoetVersion},
+		{Registry: PyPI, Name: "pre-commit", Indirect: &c.PreCommitVersion},
+		{Registry: GitHub, Scope: "pre-commit", Name: "pre-commit-hooks", Indirect: &c.PreCommitHooksVersion},
 		{Registry: GitHub, Scope: "satoseino", Name: "gelato", Indirect: &c.GelatoVersion},
 		{Registry: GitHub, Scope: "satoseino", Name: "shell-cmd-on-change", Indirect: &c.ShellCmdOnChangeVersion},
 	}

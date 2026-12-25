@@ -1,0 +1,17 @@
+"""Keeps a passing run's output to the summary line, so it doesn't fill an AI agent's context.
+
+Failures still print in full. Loaded by `tests/conftest.py`.
+"""
+
+import pytest
+
+
+def pytest_report_teststatus(report: pytest.CollectReport | pytest.TestReport) -> tuple[str, str, str] | None:
+    """Print no progress mark for passed and skipped tests. The summary still counts them."""
+    if hasattr(report, "wasxfail"):
+        return None  # expected failures keep pytest's own reporting
+    if report.when == "call" and report.passed:
+        return "passed", "", ""
+    if report.skipped:
+        return "skipped", "", ""
+    return None

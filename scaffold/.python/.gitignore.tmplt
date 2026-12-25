@@ -1,7 +1,15 @@
 .DS_Store
+.env
+.venv/
+/build/
+/dist/
 **/*.whl
 **/*.tar.gz
 src/*.egg-info
 /adhoc*.py
 __pycache__
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
 /.coverage
+/.working-docs

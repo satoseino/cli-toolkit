@@ -1,0 +1,55 @@
+# {% .ProjectName %}
+
+`AGENTS.md` is a symlink to this file. Edit `CLAUDE.md`.
+
+## Typing
+
+- Annotate every function signature and class attribute, in `src/` and `tests/`. Annotate a local variable only when mypy can't infer it.
+- `mypy` must pass with the settings in `mypy.ini`. Don't loosen them to make an error go away.
+- Fix the type before reaching for `Any`, `cast` or an ignore. For a limitation in a library we use, write `# type: ignore[code]` with the specific code and a short reason on the same line.
+- For a library without types, install its stubs, or add a `[mypy-<library>.*]` section with a comment. Never set `ignore_missing_imports` globally.
+
+## Dependency injection
+
+Code must be testable without patching. If it isn't, fix its design.
+
+- **Pass everything in.** A class takes its collaborators through `__init__`; a function takes them as arguments. This includes the clock and ID generation.
+- **No import-time state.** Importing a module must not read the environment, open a connection, or create a settings, client or service object. Constants and loggers are fine.
+- **One composition root per entrypoint.** It reads the settings, opens the clients, builds the services and closes the clients on exit. Nothing else constructs a service from infrastructure.
+- **Don't pass a container around.** Services receive only what they use.
+- **Pass configuration explicitly to SDKs** that would otherwise read environment variables themselves.
+- **Add a `Protocol` only for a real second implementation**, such as a paid or third-party service we fake in tests. Define it next to the code that uses it. Don't add one per class.
+
+## Testing
+
+- **Start with end-to-end tests.** Run the real entrypoint with test doubles and emulated services, send an input, and assert on the output.
+- **Don't assert on internals**, such as which method called which. A refactor that keeps the behaviour should not break a test.
+- **Use table-driven unit tests for pure logic** with many cases, under `tests/unit/`, mirroring the source path.
+- **Emulate services, don't mock them.** Prefer a real service in a container, a local fake server, or the library's own test double.
+- **`patch`, `monkeypatch` and `pytest-mock` are banned** (ruff `TID251`), and so is assigning to another module's or class's attributes. For a third-party library with no other way in, add `# noqa: TID251` with a reason. Never do it for our own code.
+- **Prefer hand-written test doubles** that subclass the real class or satisfy its `Protocol`. mypy checks those, but it accepts a bare `Mock` anywhere. If you do need a mock, use `create_autospec`.
+- **No real external calls and no real waiting.** Inject short timeouts or a fake clock.
+- **Test failure paths that users or operators will see.** Don't chase a coverage percentage, and don't add production code only to force a rare error in a test.
+- **Keep test output clean**, because agents read it on every run. A passing run prints only the summary line (`tests/pytest_output.py` hides progress marks): no stray prints or logs. Warnings fail the run. Fix the cause; ignore a third-party warning only by specific message, with a comment, in `pytest.ini`.
+
+## Other conventions
+
+- **Async:** in async code, use `async` for all I/O and never block the event loop. Give every outbound call a timeout.
+- **Errors:** catch specific exceptions and chain with `raise ... from e`. Catch `Exception` only at a boundary that must keep running, and log it there.
+- **Logging:** `logger = logging.getLogger(__name__)` at module level. Only an entrypoint configures logging. Never log secrets, tokens or personal data.
+- **Imports:** at the top of the module, in `src/` and `tests/` (ruff `PLC0415`). If you must delay one, for a slow import or a circular import you can't restructure away, add `# noqa: PLC0415 - <reason>`.
+- **Dependencies:** add them with `uv add` (never `pip`), and commit `uv.lock`.
+- **Comments** explain why, not what.
+
+## Commands
+
+| Command | Purpose |
+|---|---|
+| `uv sync` | Install everything |
+| `uv run poe hooks-install` | Install the git hooks (once per clone) |
+| `uv run poe fix` | Auto-fix lint issues and format |
+| `uv run poe check` | ruff and mypy |
+| `uv run poe test` | All tests; `uv run pytest <path>` for some |
+| `uv run poe test-cov` | All tests with coverage (what CI runs) |
+
+**A change is done when** `uv run poe fix`, `uv run poe check` and `uv run poe test` all pass, and new behaviour has a test. Don't run gelato (secret scanning) yourself; the git hook does.

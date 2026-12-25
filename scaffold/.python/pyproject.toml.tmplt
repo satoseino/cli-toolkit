@@ -3,10 +3,6 @@ name = "{% .ProjectName %}"
 
 version = "0.1.0"
 
-authors = [
-    { name = "Sato Seinosuke", email = "satoseino@gmail.com" },
-]
-
 description = "{% .Description %}"
 
 classifiers = [
@@ -20,11 +16,17 @@ dependencies = []
 
 [tool.uv]
 default-groups = [
+    "dev",
     "linting",
     "test",
 ]
 
 [dependency-groups]
+dev = [
+    "poethepoet~={% .PoethepoetVersion.MajorMinor %}",
+    "pre-commit~={% .PreCommitVersion.MajorMinor %}",
+]
+
 linting = [
     "ruff~={% .RuffVersion.MajorMinor %}",
     "mypy~={% .MypyVersion.MajorMinor %}",
@@ -32,13 +34,81 @@ linting = [
 
 test = [
     "pytest~={% .PytestVersion.MajorMinor %}",
-    "pytest-mock~={% .PytestMockVersion.MajorMinor %}",
+    "pytest-asyncio~={% .PytestAsyncioVersion.MajorMinor %}",
     "pytest-cov~={% .PytestCovVersion.MajorMinor %}",
 ]
 
-[tool.pytest.ini_options]
-testpaths = ["tests"]
-addopts = "--cov=src --cov-report term-missing"
+[tool.ruff]
+target-version = "py{% .PythonVersion.NumsOnly %}"
+line-length = 120
+
+[tool.ruff.lint]
+select = [
+    "E",       # pycodestyle errors
+    "W",       # pycodestyle warnings
+    "F",       # Pyflakes
+    "I",       # isort
+    "B",       # flake8-bugbear
+    "C4",      # flake8-comprehensions
+    "UP",      # pyupgrade
+    "SIM",     # flake8-simplify
+    "ASYNC",   # blocking calls and other mistakes in async code
+    "S",       # security checks (bandit)
+    "PLC0415", # imports inside functions
+    "RUF100",  # unused noqa comments
+    "TC004",   # runtime use of an import that only exists under TYPE_CHECKING
+    "TID251",  # banned APIs, listed below
+]
+ignore = [
+    "E501", # line length is the formatter's job
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = [
+    "S101", # assert
+    "S105", # dummy passwords
+    "S106", # dummy passwords
+]
+
+[tool.ruff.lint.flake8-tidy-imports.banned-api]
+"unittest.mock.patch".msg = "Pass a test double through the constructor or function argument instead. See CLAUDE.md, Testing."
+"pytest.MonkeyPatch".msg = "Pass a test double or explicit settings instead. See CLAUDE.md, Testing."
+"pytest_mock".msg = "Pass a test double through the constructor or function argument instead. See CLAUDE.md, Testing."
+
+[tool.coverage.run]
+source = ["{% .ProjectName | DashLower %}"]
+branch = true
+
+[tool.coverage.report]
+show_missing = true
+
+[tool.poe]
+# Hide poe's "Poe => <command>" echo so successful runs stay short.
+verbosity = -1
+
+[tool.poe.tasks.test]
+help = "Run all tests"
+cmd = "pytest"
+
+[tool.poe.tasks.test-cov]
+help = "Run all tests with a coverage report"
+cmd = "pytest --cov"
+
+[tool.poe.tasks.typecheck]
+help = "Run mypy on src and tests"
+cmd = "mypy"
+
+[tool.poe.tasks.check]
+help = "Run every static check"
+shell = "ruff check . && ruff format --check . && mypy"
+
+[tool.poe.tasks.fix]
+help = "Auto-fix lint issues and format"
+shell = "ruff check --fix . && ruff format ."
+
+[tool.poe.tasks.hooks-install]
+help = "Install the pre-commit and post-merge hooks"
+cmd = "pre-commit install -t pre-commit -t post-merge"
 
 [build-system]
 requires = ["setuptools>=67", "wheel"]
