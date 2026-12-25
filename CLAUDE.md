@@ -30,7 +30,10 @@ To pin a new tool in a scaffold, add four things:
 ## Scaffold templates
 
 - Templates live in the dot-prefixed `scaffold/.go/`, `scaffold/.python/` and `scaffold/.ts.cdk/` trees and are embedded with `//go:embed "all:..."`. Each file must end in `.tmplt`, which is stripped on output. They use `{% %}` delimiters, not `{{ }}`, so GitHub Actions `${{ }}` expressions pass through untouched. The data passed in is the command struct itself (e.g. `{% .GolangcilintVersion %}`), plus the `DashLower` func.
-- A new file in a tree is picked up automatically, with no registration needed.
+- A new file in a tree is picked up automatically, with no registration needed. Same-named files in different directories of a tree are fine.
+- `AGENTS.md` is created automatically as a symlink next to any rendered `CLAUDE.md`. Don't add it to a tree.
+- A command builds its complete output list and writes it with one `writeAll` call, which refuses to run if any target exists. Files produced in code (e.g. `go.mod`) belong in that list, so the conflict check covers them.
+- Templates carry no `TODO` placeholders. The closing message (`closingMessage`) covers what's left for the user.
 - `scaffold/.go/` is a lighter copy of this repo's own `.golangci.yaml`, `Makefile` and `.pre-commit-config.yaml`. When you change shared lint or tooling policy here, check whether the template should get the same change. Repo-specific exclusion rules stay out of it.
 
 ## Credentials (`toolkit-assume-role`)
