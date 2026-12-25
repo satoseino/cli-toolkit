@@ -137,6 +137,10 @@ const (
 
 	closingMessage = `Project scaffolded. Review the generated files, then run the setup commands your project needs (install dependencies and git hooks, commit lock files).
 GitHub Actions are referenced by version; pin them to commit SHAs if you want.`
+
+	// cliClosingMessage follows closingMessage for CLI projects. It is a format
+	// string whose only argument is the project name.
+	cliClosingMessage = `Before the first release, add cmd/%[1]s/main.go, completions/%[1]s.{bash,zsh,fish} and the HOMEBREW_TAP_TOKEN repository secret. See CLAUDE.md for details.`
 )
 
 var (
@@ -460,13 +464,13 @@ func writeOutputFile(target string, file outputFile) error {
 	return nil
 }
 
-// writeProject writes files under dest, then prints the closing message to out.
-func writeProject(out io.Writer, dest string, files []outputFile) error {
+// writeProject writes files under dest, then prints message to out.
+func writeProject(out io.Writer, dest string, files []outputFile, message string) error {
 	if err := writeAll(dest, files); err != nil {
 		return err
 	}
 
-	if _, err := fmt.Fprintln(out, closingMessage); err != nil {
+	if _, err := fmt.Fprintln(out, message); err != nil {
 		return fmt.Errorf("failed to print the closing message: %s", err.Error())
 	}
 
@@ -592,6 +596,8 @@ func (c *GoProjectCmd) Run() error {
 		return err
 	}
 
+	message := closingMessage
+
 	if c.CLI {
 		cliFiles, cliErr := renderTree(goCLIFS, ".go.cli", c)
 		if cliErr != nil {
@@ -599,6 +605,7 @@ func (c *GoProjectCmd) Run() error {
 		}
 
 		files = append(files, cliFiles...)
+		message += "\n" + fmt.Sprintf(cliClosingMessage, c.ProjectName())
 	}
 
 	goMod, err := ToModFile(c.ModulePath, c.GoVersion)
@@ -608,7 +615,7 @@ func (c *GoProjectCmd) Run() error {
 
 	files = append(files, outputFile{path: "go.mod", contents: goMod})
 
-	return writeProject(c.out, c.rootDir, files)
+	return writeProject(c.out, c.rootDir, files, message)
 }
 
 // BeforeReset sets the defaults that do not depend on parsed flags.
@@ -655,7 +662,7 @@ func (c *PythonProjectCmd) Run() error {
 		outputFile{path: path.Join(packageDir, "py.typed")},
 	)
 
-	return writeProject(c.out, c.rootDir, files)
+	return writeProject(c.out, c.rootDir, files, closingMessage)
 }
 
 // BeforeReset sets the defaults that do not depend on parsed flags.
@@ -704,5 +711,5 @@ func (c *TsCdkProjectCmd) Run() error {
 		return err
 	}
 
-	return writeProject(c.out, c.rootDir, files)
+	return writeProject(c.out, c.rootDir, files, closingMessage)
 }

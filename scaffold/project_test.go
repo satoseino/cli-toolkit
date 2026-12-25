@@ -274,7 +274,9 @@ func TestProjects(t *testing.T) {
 		cmd.out = &out
 
 		require.NoError(t, cmd.Run())
-		assert.Equal(t, closingMessage+"\n", out.String())
+		assert.Equal(t, closingMessage+"\n"+
+			"Before the first release, add cmd/tool/main.go, completions/tool.{bash,zsh,fish} and the HOMEBREW_TAP_TOKEN repository secret. See CLAUDE.md for details.\n",
+			out.String())
 
 		files := snapshot(t, tempDir)
 
