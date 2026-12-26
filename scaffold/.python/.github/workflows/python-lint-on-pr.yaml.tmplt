@@ -9,30 +9,42 @@ on:
 
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 jobs:
   lint:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     steps:
       - name: Checkout
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Set up Python
+        id: setup-python
         uses: actions/setup-python@v7
         with:
           python-version-file: "pyproject.toml"
 
-      - name: Install pre-commit
-        run: pip install pre-commit
+      - name: Install uv
+        uses: astral-sh/setup-uv@v10.4.2
+        with:
+          enable-cache: true
+
+      - name: Install the project
+        run: uv sync --locked
 
       - name: Cache pre-commit environments
         uses: actions/cache@v6
         with:
           path: ~/.cache/pre-commit
-          key: pre-commit-3|${{ env.pythonLocation }}|${{ hashFiles('.pre-commit-config.yaml') }}
+          key: pre-commit-${{ runner.os }}-${{ steps.setup-python.outputs.python-version }}-${{ hashFiles('.pre-commit-config.yaml') }}
 
       # gelato only scans staged changes, and a fresh checkout has none.
       - name: Run pre-commit hooks
         env:
           SKIP: gelato
-        run: pre-commit run --show-diff-on-failure --color=never --all-files --hook-stage=pre-commit
+        run: uv run pre-commit run --show-diff-on-failure --color=never --all-files --hook-stage=pre-commit

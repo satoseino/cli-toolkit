@@ -1,2 +1,9 @@
 [mypy]
-ignore_missing_imports = True
+files = src, tests
+python_version = {% .PythonVersion %}
+strict = True
+warn_unreachable = True
+enable_error_code = explicit-override, ignore-without-code, possibly-undefined, redundant-expr, truthy-bool, unused-awaitable
+
+# Don't set ignore_missing_imports globally: it turns untyped libraries into Any without a warning.
+# Add a [mypy-<library>.*] section for each library that needs it, with a comment saying why.

@@ -67,22 +67,28 @@ type (
 	}
 
 	PyProjectToml struct {
-		Project struct {
+		DepGroups map[string][]string `toml:"dependency-groups"`
+		Project   struct {
 			Name           string `toml:"name"`
 			Description    string `toml:"description"`
 			RequiresPython string `toml:"requires-python"`
 		} `toml:"project"`
-
 		Tool struct {
 			SetupTools struct {
 				PackageData map[string][]string `toml:"package-data"`
 			} `toml:"setuptools"`
+			Uv struct {
+				DefaultGroups []string `toml:"default-groups"`
+			} `toml:"uv"`
+			Ruff struct {
+				TargetVersion string `toml:"target-version"`
+			} `toml:"ruff"`
+			Coverage struct {
+				Run struct {
+					Source []string `toml:"source"`
+				} `toml:"run"`
+			} `toml:"coverage"`
 		} `toml:"tool"`
-
-		DepGroups struct {
-			Linting []string `toml:"linting"`
-			Test    []string `toml:"test"`
-		} `toml:"dependency-groups"`
 	}
 
 	PackageJson struct {
@@ -365,8 +371,11 @@ func TestProjects(t *testing.T) {
 			ShellCmdOnChangeVersion: SemVer{},
 			MypyVersion:             mypyVersion,
 			PytestVersion:           SemVer{},
-			PytestMockVersion:       SemVer{},
+			PytestAsyncioVersion:    SemVer{},
 			PytestCovVersion:        SemVer{},
+			PoethepoetVersion:       SemVer{},
+			PreCommitVersion:        SemVer{},
+			PreCommitHooksVersion:   SemVer{},
 			PythonVersion:           pythonVersion,
 			TimeoutSeconds:          5,
 		}
@@ -397,10 +406,25 @@ func TestProjects(t *testing.T) {
 		err = yaml.Unmarshal(contents, &preCommitConfig)
 		require.NoError(t, err)
 
-		assert.Equal(t, "v"+pypiVersion, preCommitConfig.Repos[0].Rev, "the ruff-pre-commit repo should have the right rev field")
-		assert.Equal(t, shellCmdOnChangeTag, preCommitConfig.Repos[1].Rev, "the shell-cmd-on-change repo should have the right rev field")
-		assert.Equal(t, "https://github.com/satoseino/gelato", preCommitConfig.Repos[2].Repo)
-		assert.Equal(t, gelatoTag, preCommitConfig.Repos[2].Rev, "the gelato repo should have the right rev field")
+		revs := map[string]string{}
+		hookIds := map[string][]string{}
+
+		for _, repo := range preCommitConfig.Repos {
+			revs[repo.Repo] = repo.Rev
+
+			for _, hook := range repo.Hooks {
+				hookIds[repo.Repo] = append(hookIds[repo.Repo], hook.Id)
+			}
+		}
+
+		assert.Equal(t, map[string]string{
+			"https://github.com/astral-sh/ruff-pre-commit":   "v" + pypiVersion,
+			"https://github.com/pre-commit/pre-commit-hooks": genericGithubTag,
+			"local": "",
+			"https://github.com/satoseino/shell-cmd-on-change": shellCmdOnChangeTag,
+			"https://github.com/satoseino/gelato":              gelatoTag,
+		}, revs)
+		assert.Equal(t, []string{"mypy"}, hookIds["local"])
 
 		contents, err = os.ReadFile(filepath.Clean(filepath.Join(tempDir, ".github", "workflows", "python-lint-on-pr.yaml")))
 		require.NoError(t, err)
@@ -413,7 +437,7 @@ func TestProjects(t *testing.T) {
 		steps := workflow.Jobs["lint"].Steps
 		lastStep := steps[len(steps)-1]
 
-		assert.Contains(t, lastStep.Run, "pre-commit run")
+		assert.True(t, strings.HasPrefix(lastStep.Run, "uv run pre-commit run "), "the mypy hook needs the project environment")
 		assert.Equal(t, "gelato", lastStep.Env["SKIP"], "gelato should not run in CI")
 
 		contents, err = os.ReadFile(filepath.Clean(filepath.Join(tempDir, "pyproject.toml")))
@@ -429,25 +453,71 @@ func TestProjects(t *testing.T) {
 		assert.Equal(t, fmt.Sprintf("~=%s.0", cmd.PythonVersion.String()), pyProjectToml.Project.RequiresPython)
 		assert.Equal(t, "py.typed", pyProjectToml.Tool.SetupTools.PackageData[dashLower(cmd.ProjectName)][0])
 
-		assert.Equal(t, mypyVersion.MajorMinor(), strings.TrimPrefix(pyProjectToml.DepGroups.Linting[1], "mypy~="))
+		assert.NotContains(t, string(contents), "pytest-mock", "the generated CLAUDE.md bans it")
+		assert.Equal(t, "py312", pyProjectToml.Tool.Ruff.TargetVersion)
+		assert.Equal(t, []string{"fs_walk"}, pyProjectToml.Tool.Coverage.Run.Source)
+		assert.ElementsMatch(t, slices.Collect(maps.Keys(pyProjectToml.DepGroups)), pyProjectToml.Tool.Uv.DefaultGroups, "every group should be installed by default")
 
 		pypiSemVer := &SemVer{}
 		err = pypiSemVer.SetFromString(pypiVersion)
 		require.NoError(t, err)
 
-		expected := pypiSemVer.MajorMinor()
+		latest := pypiSemVer.MajorMinor()
+		expectedDeps := map[string]map[string]string{
+			"dev":     {"poethepoet": latest, "pre-commit": latest},
+			"linting": {"ruff": latest, "mypy": mypyVersion.MajorMinor()},
+			"test":    {"pytest": latest, "pytest-asyncio": latest, "pytest-cov": latest},
+		}
 
-		assert.Equal(t, expected, strings.TrimPrefix(pyProjectToml.DepGroups.Linting[0], "ruff~="))
-		assert.Equal(t, expected, strings.TrimPrefix(pyProjectToml.DepGroups.Test[0], "pytest~="))
-		assert.Equal(t, expected, strings.TrimPrefix(pyProjectToml.DepGroups.Test[1], "pytest-mock~="))
-		assert.Equal(t, expected, strings.TrimPrefix(pyProjectToml.DepGroups.Test[2], "pytest-cov~="))
+		deps := map[string]map[string]string{}
+
+		for group, specifiers := range pyProjectToml.DepGroups {
+			deps[group] = map[string]string{}
+
+			for _, specifier := range specifiers {
+				name, version, found := strings.Cut(specifier, "~=")
+				require.True(t, found, specifier)
+
+				deps[group][name] = version
+			}
+		}
+
+		assert.Equal(t, expectedDeps, deps)
+
+		files := snapshot(t, tempDir)
+
+		assert.Contains(t, files["mypy.ini"], "\npython_version = 3.12\n")
+		assert.Contains(t, files["mypy.ini"], "\nstrict = True\n")
+
+		for _, name := range []string{"tests/__init__.py", "src/fs_walk/__init__.py"} {
+			require.Contains(t, files, name)
+			assert.Empty(t, files[name], name)
+		}
+
+		assert.Equal(t, "-> CLAUDE.md", files["AGENTS.md"])
+		assert.True(t, strings.HasPrefix(files["CLAUDE.md"], "# fs-walk\n"))
+
+		for _, unwanted := range []string{"TODO", "FastAPI", "MongoDB", "Docker"} {
+			assert.NotContains(t, files["CLAUDE.md"], unwanted)
+		}
+
+		for name, text := range files {
+			assert.NotContains(t, text, "{%", name)
+			assert.NotRegexp(t, `(?m)[ \t]+$`, text, "%s should pass the trailing-whitespace hook", name)
+
+			if text != "" && !strings.HasPrefix(text, "-> ") {
+				assert.Regexp(t, `[^\n]\n\z`, text, "%s should pass the end-of-file-fixer hook", name)
+			}
+		}
 
 		var contents1 []byte
 
 		constantFiles := []string{
 			".gitignore",
-			"mypy.ini",
 			"gelato.toml",
+			"pytest.ini",
+			"tests/conftest.py",
+			"tests/pytest_output.py",
 		}
 		for _, name := range constantFiles {
 			contents, err = os.ReadFile(filepath.Clean(filepath.Join(tempDir, name)))

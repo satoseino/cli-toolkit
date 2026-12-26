@@ -32,8 +32,11 @@ _toolkit_start_python_project() {
         '--ruff-version[Version of ruff, a linting dependency.]:value: ' \
         '--mypy-version[Version of mypy, a linting dependency.]:value: ' \
         '--pytest-version[Version of pytest, a test dependency.]:value: ' \
-        '--pytest-mock-version[Version of pytest-mock, a test dependency.]:value: ' \
+        '--pytest-asyncio-version[Version of pytest-asyncio, a test dependency.]:value: ' \
         '--pytest-cov-version[Version of pytest-cov, a test dependency.]:value: ' \
+        '--poethepoet-version[Version of poethepoet, a dev dependency.]:value: ' \
+        '--pre-commit-version[Version of pre-commit, a dev dependency.]:value: ' \
+        '--pre-commit-hooks-version[Version of pre-commit-hooks, a set of pre-commit hooks.]:value: ' \
         '--python-version[Python 3 interpreter version. Only accept major and minor version, i.e. the 3.Y format.]:value: ' \
         '--timeout-seconds[Timeout scaffolding after this many seconds.]:value: ' \
         '1:project name: '
