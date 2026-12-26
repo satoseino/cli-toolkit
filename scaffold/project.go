@@ -73,6 +73,7 @@ type (
 		AwsCdkCliVersion        SemVer          `name:"aws-cdk-cli-version" default:"LATEST" help:"Version of the AWS CDK CLI."`
 		AwsCdkLibVersion        SemVer          `name:"aws-cdk-lib-version" default:"LATEST" help:"Version of the AWS CDK library."`
 		ConstructsVersion       SemVer          `name:"constructs-version" default:"LATEST" help:"Version of the constructs library."`
+		GlobalsVersion          SemVer          `name:"globals-version" default:"LATEST" help:"Version of globals, a dev dependency."`
 		PrettierVersion         SemVer          `name:"prettier-version" default:"LATEST" help:"Version of prettier, a dev dependency."`
 		TsxVersion              SemVer          `name:"tsx-version" default:"LATEST" help:"Version of tsx, a dev dependency."`
 		TypeScriptVersion       SemVer          `name:"typescript-version" default:"LATEST" help:"Version of typescript."`
@@ -678,6 +679,7 @@ func (c *TsCdkProjectCmd) BeforeReset() error {
 		{Registry: NPM, Name: "typescript-eslint", Indirect: &c.TypeScriptEslintVersion},
 		{Registry: NPM, Name: "vitest", Indirect: &c.VitestVersion},
 		{Registry: NPM, Name: "aws-cdk", Indirect: &c.AwsCdkCliVersion},
+		{Registry: NPM, Name: "globals", Indirect: &c.GlobalsVersion},
 		{Registry: NPM, Name: "prettier", Indirect: &c.PrettierVersion},
 		{Registry: NPM, Name: "tsx", Indirect: &c.TsxVersion},
 		{Registry: NPM, Name: "typescript", Indirect: &c.TypeScriptVersion},

@@ -18,6 +18,7 @@ complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l vit
 complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l aws-cdk-cli-version -r -d 'Version of the AWS CDK CLI.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l aws-cdk-lib-version -r -d 'Version of the AWS CDK library.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l constructs-version -r -d 'Version of the constructs library.'
+complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l globals-version -r -d 'Version of globals, a dev dependency.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l prettier-version -r -d 'Version of prettier, a dev dependency.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l tsx-version -r -d 'Version of tsx, a dev dependency.'
 complete -c toolkit -n '__fish_seen_subcommand_from start-ts-cdk-project' -l typescript-version -r -d 'Version of typescript.'

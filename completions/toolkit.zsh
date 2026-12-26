@@ -10,6 +10,7 @@ _toolkit_start_ts_cdk_project() {
         '--aws-cdk-cli-version[Version of the AWS CDK CLI.]:value: ' \
         '--aws-cdk-lib-version[Version of the AWS CDK library.]:value: ' \
         '--constructs-version[Version of the constructs library.]:value: ' \
+        '--globals-version[Version of globals, a dev dependency.]:value: ' \
         '--prettier-version[Version of prettier, a dev dependency.]:value: ' \
         '--tsx-version[Version of tsx, a dev dependency.]:value: ' \
         '--typescript-version[Version of typescript.]:value: ' \

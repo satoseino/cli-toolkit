@@ -1,10 +1,20 @@
 // @ts-check
 import eslint from '@eslint/js';
 import { defineConfig, globalIgnores } from 'eslint/config';
+import globals from 'globals';
 import tseslint from 'typescript-eslint';
 
-export default defineConfig(globalIgnores(['cdk.out/']), eslint.configs.recommended, {
-  files: ['**/*.ts'],
-  extends: [tseslint.configs.strictTypeChecked],
-  languageOptions: { parserOptions: { projectService: true } },
-});
+export default defineConfig(
+  globalIgnores(['cdk.out/']),
+  eslint.configs.recommended,
+  {
+    // Such as Lambda code. TypeScript files don't need this, because the type checker finds undefined names.
+    files: ['**/*.{js,mjs,cjs}'],
+    languageOptions: { globals: globals.node },
+  },
+  {
+    files: ['**/*.ts'],
+    extends: [tseslint.configs.strictTypeChecked],
+    languageOptions: { parserOptions: { projectService: true } },
+  },
+);

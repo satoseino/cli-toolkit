@@ -561,6 +561,7 @@ func TestProjects(t *testing.T) {
 			TypeScriptEslintVersion: SemVer{},
 			VitestVersion:           SemVer{},
 			AwsCdkCliVersion:        SemVer{},
+			GlobalsVersion:          SemVer{},
 			PrettierVersion:         SemVer{},
 			TsxVersion:              SemVer{},
 			TypeScriptVersion:       SemVer{},

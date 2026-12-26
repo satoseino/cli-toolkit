@@ -21,6 +21,7 @@
     "@types/node": "^{% .NodejsVersion.Major %}.0.0",
     "aws-cdk": "^{% .AwsCdkCliVersion %}",
     "eslint": "^{% .EslintVersion %}",
+    "globals": "^{% .GlobalsVersion %}",
     "prettier": "^{% .PrettierVersion %}",
     "tsx": "^{% .TsxVersion %}",
     "typescript": "^{% .TypeScriptVersion %}",
