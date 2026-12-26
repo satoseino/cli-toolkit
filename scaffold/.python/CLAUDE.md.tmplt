@@ -6,7 +6,7 @@
 
 - Annotate every function signature and class attribute, in `src/` and `tests/`. Annotate a local variable only when mypy can't infer it.
 - `mypy` must pass with the settings in `mypy.ini`. Don't loosen them to make an error go away.
-- Fix the type before reaching for `Any`, `cast` or an ignore. For a limitation in a library we use, write `# type: ignore[code]` with the specific code and a short reason on the same line.
+- Fix the type before reaching for `Any`, `cast` or an ignore. For a limitation in a library we use, write `# type: ignore[code]  # <reason>` with the specific code and a short reason. mypy rejects the comment without the second `#`.
 - For a library without types, install its stubs, or add a `[mypy-<library>.*]` section with a comment. Never set `ignore_missing_imports` globally.
 
 ## Dependency injection
