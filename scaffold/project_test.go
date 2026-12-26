@@ -43,7 +43,8 @@ type (
 			Repo  string `yaml:"repo"`
 			Rev   string `yaml:"rev"`
 			Hooks []struct {
-				Id string `yaml:"id"`
+				Id   string `yaml:"id"`
+				Name string `yaml:"name"`
 			} `yaml:"hooks"`
 		} `yaml:"repos"`
 	}
@@ -94,10 +95,9 @@ type (
 	PackageJson struct {
 		DevDependencies map[string]string `json:"devDependencies"`
 		Dependencies    map[string]string `json:"dependencies"`
+		Engines         map[string]string `json:"engines"`
 		Name            string            `json:"name"`
-		Repository      struct {
-			Url string `json:"url"`
-		} `json:"repository"`
+		Private         bool              `json:"private"`
 	}
 )
 
@@ -130,8 +130,6 @@ func TestProjects(t *testing.T) {
 
 	mux.Handle("GET /{name}", npmHandler)
 	mux.Handle("GET /@eslint/js", npmHandler)
-	mux.Handle("GET /@vitest/coverage-v8", npmHandler)
-	mux.Handle("GET /@aws-cdk/assert", npmHandler)
 
 	ts := httptest.NewServer(mux)
 	defer ts.Close()
@@ -562,17 +560,15 @@ func TestProjects(t *testing.T) {
 			EslintJsVersion:         SemVer{},
 			TypeScriptEslintVersion: SemVer{},
 			VitestVersion:           SemVer{},
-			VitestCoverageV8Version: SemVer{},
 			AwsCdkCliVersion:        SemVer{},
-			EsbuildVersion:          SemVer{},
 			PrettierVersion:         SemVer{},
 			TsxVersion:              SemVer{},
 			TypeScriptVersion:       SemVer{},
-			AwsCdkAssertVersion:     SemVer{},
 			AwsCdkLibVersion:        SemVer{},
 			ConstructsVersion:       SemVer{},
 			YamlVersion:             SemVer{},
 			GelatoVersion:           SemVer{},
+			ShellCmdOnChangeVersion: SemVer{},
 			NodejsVersion:           nodejsVersion,
 			TimeoutSeconds:          5,
 		}
@@ -596,9 +592,7 @@ func TestProjects(t *testing.T) {
 		var contents, contents1 []byte
 
 		constantFiles := []string{
-			".gitattributes",
 			".gitignore",
-			".npmignore",
 			".prettierignore",
 			".prettierrc.json",
 			"cdk.json",
@@ -607,9 +601,7 @@ func TestProjects(t *testing.T) {
 			"tsconfig.json",
 			"vitest.config.ts",
 			filepath.Join("src", "main.ts"),
-			filepath.Join("test", "setUp.ts"),
 			filepath.Join("test", "utils.ts"),
-			filepath.Join("test", "vitest.d.ts"),
 		}
 		for _, name := range constantFiles {
 			contents, err = os.ReadFile(filepath.Clean(filepath.Join(tempDir, name)))
@@ -630,7 +622,8 @@ func TestProjects(t *testing.T) {
 		require.NoError(t, err)
 
 		assert.Equal(t, cmd.ProjectName, packageJson.Name)
-		assert.Equal(t, fmt.Sprintf("https://github.com/satoseino/%s", cmd.ProjectName), packageJson.Repository.Url)
+		assert.True(t, packageJson.Private)
+		assert.Equal(t, ">=20.19.0", packageJson.Engines["node"])
 
 		for _, vs := range cmd.VersionSetters {
 			if vs.Registry != NPM {
@@ -644,18 +637,71 @@ func TestProjects(t *testing.T) {
 			}
 		}
 
-		assert.Equal(t, fmt.Sprintf("^%s.0", cmd.NodejsVersion.String()), packageJson.DevDependencies["@types/node"])
+		assert.Equal(t, "^20.0.0", packageJson.DevDependencies["@types/node"], "minor versions of @types/node don't track Node's")
+		assert.Contains(t, packageJson.DevDependencies, "yaml", "only tests use it")
 
-		contents, err = os.ReadFile(filepath.Clean(filepath.Join(tempDir, ".pre-commit-config.yaml")))
-		require.NoError(t, err)
+		files := snapshot(t, tempDir)
+
+		for name, text := range files {
+			assert.NotContains(t, text, "{%", name)
+
+			for _, removed := range []string{"@aws-cdk/assert", "@vitest/coverage-v8", "esbuild"} {
+				assert.NotContains(t, text, removed, name)
+			}
+		}
+
+		var cdkJson struct {
+			Context map[string]any `json:"context"`
+		}
+
+		require.NoError(t, json.Unmarshal([]byte(files["cdk.json"]), &cdkJson))
+		assert.NotEmpty(t, cdkJson.Context, "createTestApp reads the feature flags from it")
+
+		assert.Equal(t, "-> CLAUDE.md", files["AGENTS.md"])
+		assert.True(t, strings.HasPrefix(files["CLAUDE.md"], "# adhoc\n"))
+		assert.Contains(t, files["CLAUDE.md"], "start with `adhoc-`")
+		assert.NotContains(t, files["CLAUDE.md"], "TODO")
 
 		var preCommitConfig PreCommitConfig
 
-		err = yaml.Unmarshal(contents, &preCommitConfig)
-		require.NoError(t, err)
+		require.NoError(t, yaml.Unmarshal([]byte(files[".pre-commit-config.yaml"]), &preCommitConfig))
+		require.Len(t, preCommitConfig.Repos, 3)
 
-		assert.Equal(t, "https://github.com/satoseino/gelato", preCommitConfig.Repos[0].Repo)
-		assert.Equal(t, gelatoTag, preCommitConfig.Repos[0].Rev)
+		revs := map[string]string{}
+		hookNames := make([]string, 0, len(preCommitConfig.Repos))
+
+		for _, repo := range preCommitConfig.Repos {
+			revs[repo.Repo] = repo.Rev
+
+			for _, hook := range repo.Hooks {
+				hookNames = append(hookNames, hook.Id+":"+hook.Name)
+			}
+		}
+
+		assert.Equal(t, map[string]string{
+			"local": "",
+			"https://github.com/satoseino/shell-cmd-on-change": shellCmdOnChangeTag,
+			"https://github.com/satoseino/gelato":              gelatoTag,
+		}, revs)
+		assert.Equal(t, []string{"cdk-check:cdk-check", "shell-cmd-on-change:npm-ci", "gelato:"}, hookNames)
+
+		var workflow Workflow
+
+		require.NoError(t, yaml.Unmarshal([]byte(files[".github/workflows/test-and-lint.yaml"]), &workflow))
+
+		var commands []string
+
+		for _, step := range workflow.Jobs["test-and-lint"].Steps {
+			if step.Run != "" {
+				commands = append(commands, step.Run)
+			}
+
+			if strings.HasPrefix(step.Uses, "actions/setup-node@") {
+				assert.Equal(t, "20", step.With["node-version"])
+			}
+		}
+
+		assert.Equal(t, []string{"npm ci", "npm run check", "npm test"}, commands)
 
 		assertRefusesToOverwrite(t, &cmd, &out, tempDir)
 	})

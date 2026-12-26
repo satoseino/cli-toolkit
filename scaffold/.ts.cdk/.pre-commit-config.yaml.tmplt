@@ -1,4 +1,27 @@
 repos:
+  # ESLint and tsc need the project's own dependencies, so this runs in the project instead of an isolated environment.
+  - repo: local
+    hooks:
+      - id: cdk-check
+        name: cdk-check
+        entry: npm run check
+        language: system
+        files: '\.(ts|js|json|md|ya?ml)$'
+        pass_filenames: false
+        require_serial: true
+
+  - repo: https://github.com/satoseino/shell-cmd-on-change
+    rev: '{% .ShellCmdOnChangeVersion %}'
+    hooks:
+      - id: shell-cmd-on-change
+        name: npm-ci
+        args:
+          - '-Ppackage-lock.json'
+          - 'npm ci'
+        stages: [post-merge]
+        always_run: true
+        verbose: true
+
   - repo: https://github.com/satoseino/gelato
     rev: v{% .GelatoVersion %}
     hooks:

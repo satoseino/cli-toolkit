@@ -1,0 +1,40 @@
+name: Unit Test and Lint
+
+on:
+  push:
+    branches:
+      - main
+
+  pull_request:
+
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test-and-lint:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout repo
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: '{% .NodejsVersion.Major %}'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # Calls npm directly instead of pre-commit, so gelato doesn't run in CI.
+      - name: Check formatting, lint and types
+        run: npm run check
+
+      - name: Run unit test
+        run: npm test
