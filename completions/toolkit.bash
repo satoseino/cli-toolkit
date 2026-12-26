@@ -15,7 +15,7 @@ _toolkit_complete() {
     local flags
     case "${COMP_WORDS[1]}" in
         start-ts-cdk-project)
-            flags="-h --help --eslint-version --eslint-js-version --typescript-eslint-version --vitest-version --vitest-coverage-v8-version --aws-cdk-cli-version --aws-cdk-lib-version --constructs-version --esbuild-version --prettier-version --tsx-version --typescript-version --aws-cdk-assert-version --yaml-version --gelato-version --nodejs-version --timeout-seconds"
+            flags="-h --help --eslint-version --eslint-js-version --typescript-eslint-version --vitest-version --aws-cdk-cli-version --aws-cdk-lib-version --constructs-version --globals-version --prettier-version --tsx-version --typescript-version --yaml-version --gelato-version --shell-cmd-on-change-version --nodejs-version --timeout-seconds"
             ;;
         start-python-project)
             flags="-h --help --description --gelato-version --shell-cmd-on-change-version --ruff-version --mypy-version --pytest-version --pytest-asyncio-version --pytest-cov-version --poethepoet-version --pre-commit-version --pre-commit-hooks-version --python-version --timeout-seconds"

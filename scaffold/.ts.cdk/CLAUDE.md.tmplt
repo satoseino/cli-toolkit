@@ -1,0 +1,44 @@
+# {% .ProjectName %}
+
+AWS resources as a TypeScript CDK app. `AGENTS.md` is a symlink to this file. Edit `CLAUDE.md`.
+
+## Safety rules
+
+- **Only people deploy.** Never run `cdk deploy`, `cdk destroy`, `cdk bootstrap` or `cdk import`.
+- **Never change the construct ID or path of a deployed stateful resource**, such as a queue or secret. CloudFormation would replace it.
+- **Give IAM policies specific actions and resources.** If a wildcard is unavoidable, explain it in a comment.
+- **Never put a secret value in code, context or stack outputs.** Create the secret here and let a person set its value.
+- **Never log secrets, tokens or personal data**, including in Lambda code.
+
+## Code
+
+- `src/main.ts` is the only place that creates stacks and holds account IDs, names and other per-environment values. Stacks receive them as props and never read environment variables.
+- One stack class per file in `src/stacks/`. The file name is the class name in kebab-case without `Stack`: `GithubOidcStack` is in `github-oidc.ts`. Put constructs shared by several stacks in `src/constructs/`.
+- Construct IDs use PascalCase. Stack names use kebab-case and start with `{% .ProjectName %}-`.
+- Prefer L2 constructs and their `grant*` methods over L1 constructs and hand-written policies.
+- Let CloudFormation generate physical names, unless something outside the stack needs a fixed one.
+- Set `removalPolicy` explicitly on every stateful resource: `RETAIN` in production.
+- Relative imports end in `.js`, because the project uses ES modules.
+
+## Tests
+
+- Each stack has a test file at the matching path under `test/stacks/`, with a snapshot test. Use `createTestApp` and `expectToMatchSnapshot` from `test/utils.ts`.
+- Add assertions for what must not break by accident: trust policies, permissions, encryption, logical IDs of stateful resources.
+- Tests need no AWS credentials. Use a fake account ID.
+- **Read the snapshot diff before accepting it** with `npm test -- -u`, and tell the user what changed in the template.
+
+## Commands
+
+| Command                                          | Purpose                                                |
+| ------------------------------------------------ | ------------------------------------------------------ |
+| `npm ci`                                         | Install dependencies                                   |
+| `pre-commit install -t pre-commit -t post-merge` | Install the git hooks (once per clone)                 |
+| `npm run fix`                                    | Auto-fix lint issues and format                        |
+| `npm run check`                                  | Prettier, ESLint and the type checker                  |
+| `npm test`                                       | All tests                                              |
+| `npx cdk synth <stack>`                          | Print the template                                     |
+| `npx cdk diff <stack>`                           | Compare with the deployed stack. Needs AWS credentials |
+
+If a command needs AWS credentials and there are none, ask the user to sign in. Commit `cdk.context.json` if the CDK CLI creates it, and never edit it by hand.
+
+**A change is done when** `npm run fix`, `npm run check` and `npm test` all pass. Don't run gelato (secret scanning) yourself; the git hook does.

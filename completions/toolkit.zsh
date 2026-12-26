@@ -7,17 +7,16 @@ _toolkit_start_ts_cdk_project() {
         '--eslint-js-version[Version of eslint-js, a dev dependency.]:value: ' \
         '--typescript-eslint-version[Version of typescript-eslint, a dev dependency.]:value: ' \
         '--vitest-version[Version of vitest, a test dependency.]:value: ' \
-        '--vitest-coverage-v8-version[Version of vitest-coverage, a test dependency.]:value: ' \
         '--aws-cdk-cli-version[Version of the AWS CDK CLI.]:value: ' \
         '--aws-cdk-lib-version[Version of the AWS CDK library.]:value: ' \
         '--constructs-version[Version of the constructs library.]:value: ' \
-        '--esbuild-version[Version of esbuild, a dev dependency.]:value: ' \
+        '--globals-version[Version of globals, a dev dependency.]:value: ' \
         '--prettier-version[Version of prettier, a dev dependency.]:value: ' \
         '--tsx-version[Version of tsx, a dev dependency.]:value: ' \
         '--typescript-version[Version of typescript.]:value: ' \
-        '--aws-cdk-assert-version[Version of aws-cdk-assert, a test dependency.]:value: ' \
         '--yaml-version[Version of yaml, a test dependency.]:value: ' \
         '--gelato-version[Version of gelato, a pre-commit hook. Must be 0.2.1 or later.]:value: ' \
+        '--shell-cmd-on-change-version[Version of shell-cmd-on-change, a post-merge hook.]:value: ' \
         '--nodejs-version[Only accept major and minor version, i.e. the X.Y format.]:value: ' \
         '--timeout-seconds[Timeout scaffolding after this many seconds.]:value: ' \
         '1:project name: '

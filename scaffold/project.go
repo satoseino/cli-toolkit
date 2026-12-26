@@ -70,17 +70,16 @@ type (
 		EslintJsVersion         SemVer          `name:"eslint-js-version" default:"LATEST" help:"Version of eslint-js, a dev dependency."`
 		TypeScriptEslintVersion SemVer          `name:"typescript-eslint-version" default:"LATEST" help:"Version of typescript-eslint, a dev dependency."`
 		VitestVersion           SemVer          `name:"vitest-version" default:"LATEST" help:"Version of vitest, a test dependency."`
-		VitestCoverageV8Version SemVer          `name:"vitest-coverage-v8-version" default:"LATEST" help:"Version of vitest-coverage, a test dependency."`
 		AwsCdkCliVersion        SemVer          `name:"aws-cdk-cli-version" default:"LATEST" help:"Version of the AWS CDK CLI."`
 		AwsCdkLibVersion        SemVer          `name:"aws-cdk-lib-version" default:"LATEST" help:"Version of the AWS CDK library."`
 		ConstructsVersion       SemVer          `name:"constructs-version" default:"LATEST" help:"Version of the constructs library."`
-		EsbuildVersion          SemVer          `name:"esbuild-version" default:"LATEST" help:"Version of esbuild, a dev dependency."`
+		GlobalsVersion          SemVer          `name:"globals-version" default:"LATEST" help:"Version of globals, a dev dependency."`
 		PrettierVersion         SemVer          `name:"prettier-version" default:"LATEST" help:"Version of prettier, a dev dependency."`
 		TsxVersion              SemVer          `name:"tsx-version" default:"LATEST" help:"Version of tsx, a dev dependency."`
 		TypeScriptVersion       SemVer          `name:"typescript-version" default:"LATEST" help:"Version of typescript."`
-		AwsCdkAssertVersion     SemVer          `name:"aws-cdk-assert-version" default:"LATEST" help:"Version of aws-cdk-assert, a test dependency."`
 		YamlVersion             SemVer          `name:"yaml-version" default:"LATEST" help:"Version of yaml, a test dependency."`
 		GelatoVersion           SemVer          `name:"gelato-version" default:"LATEST" help:"Version of gelato, a pre-commit hook. Must be 0.2.1 or later."`
+		ShellCmdOnChangeVersion SemVer          `name:"shell-cmd-on-change-version" default:"LATEST" help:"Version of shell-cmd-on-change, a post-merge hook."`
 		NodejsVersion           NodejsVersion   `name:"nodejs-version" required:"" help:"Only accept major and minor version, i.e. the X.Y format."`
 		VersionSetters          []VersionSetter `kong:"-"`
 		TimeoutSeconds          int             `name:"timeout-seconds" default:"10" help:"Timeout scaffolding after this many seconds."`
@@ -679,17 +678,16 @@ func (c *TsCdkProjectCmd) BeforeReset() error {
 		{Registry: NPM, Name: "@eslint/js", Indirect: &c.EslintJsVersion},
 		{Registry: NPM, Name: "typescript-eslint", Indirect: &c.TypeScriptEslintVersion},
 		{Registry: NPM, Name: "vitest", Indirect: &c.VitestVersion},
-		{Registry: NPM, Name: "@vitest/coverage-v8", Indirect: &c.VitestCoverageV8Version},
 		{Registry: NPM, Name: "aws-cdk", Indirect: &c.AwsCdkCliVersion},
-		{Registry: NPM, Name: "esbuild", Indirect: &c.EsbuildVersion},
+		{Registry: NPM, Name: "globals", Indirect: &c.GlobalsVersion},
 		{Registry: NPM, Name: "prettier", Indirect: &c.PrettierVersion},
 		{Registry: NPM, Name: "tsx", Indirect: &c.TsxVersion},
 		{Registry: NPM, Name: "typescript", Indirect: &c.TypeScriptVersion},
-		{Registry: NPM, Name: "@aws-cdk/assert", Indirect: &c.AwsCdkAssertVersion},
 		{Registry: NPM, Name: "aws-cdk-lib", Indirect: &c.AwsCdkLibVersion},
 		{Registry: NPM, Name: "constructs", Indirect: &c.ConstructsVersion},
 		{Registry: NPM, Name: "yaml", Indirect: &c.YamlVersion},
 		{Registry: GitHub, Scope: "satoseino", Name: "gelato", Indirect: &c.GelatoVersion},
+		{Registry: GitHub, Scope: "satoseino", Name: "shell-cmd-on-change", Indirect: &c.ShellCmdOnChangeVersion},
 	}
 
 	return nil
